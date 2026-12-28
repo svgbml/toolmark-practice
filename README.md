@@ -5,6 +5,9 @@ Oefen met krassporen en hulzen onder een nagebootste vergelijkingsmicroscoop: sc
 *English: practise comparing striated toolmarks and cartridge cases under a simulated comparison microscope, with an answer key for every exercise. Use the English button at the top right.*
 
 <!-- screenshots:start -->
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/overview-dark.png"><img src="docs/screenshots/overview.png" alt="Twee krassporen naast elkaar in Sporen Vergelijken, met de overeenkomende lijnen aangegeven" width="1200"></picture>
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/cases-dark.png"><img src="docs/screenshots/cases.png" alt="Een gevonden huls en een proefhuls naast elkaar" width="1200"></picture>
 <!-- screenshots:end -->
 
 **Alle sporen en hulzen zijn door het programma gemaakt. Er zit niets uit echte zaken in.**
