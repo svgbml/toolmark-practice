@@ -1,0 +1,97 @@
+/* The painted metal of a laboratory microscope, brass details, and a plain sheet of notes next to it. */
+:root {
+  color-scheme: light;
+  --paint: #b9c9bd; --paint-deep: #2d5a4c; --on-deep: #fff; --sheet: #f6f8f5; --ink: #17251f; --soft: #4a5c53; --edge: #7d9186;
+  --field: #fff; --mine: #1257b8; --good: #12713f; --odd: #a84a00; --bad: #b3212d; --goodbg: #dcefe2; --badbg: #f8dfe0;
+  font: 16px/1.5 Bahnschrift, "DIN Alternate", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+}
+:root[data-theme=dark] { color-scheme: dark; --paint: #2c3d35; --paint-deep: #a9d3bf; --on-deep: #10201a; --sheet: #1b2622; --ink: #e6eee9; --soft: #a9bab1; --edge: #6d8278; --field: #131c19; --mine: #8fbcff; --good: #76d39d; --odd: #ffb070; --bad: #ff9a9f; --goodbg: #1d4530; --badbg: #562a2d; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme=light]) { color-scheme: dark; --paint: #2c3d35; --paint-deep: #a9d3bf; --on-deep: #10201a; --sheet: #1b2622; --ink: #e6eee9; --soft: #a9bab1; --edge: #6d8278; --field: #131c19; --mine: #8fbcff; --good: #76d39d; --odd: #ffb070; --bad: #ff9a9f; --goodbg: #1d4530; --badbg: #562a2d; } }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; height: 100dvh; display: flex; flex-direction: column; background: var(--paint); color: var(--ink); }
+h1, h2, h3, p, ul, dl, dd, fieldset { margin: 0; padding: 0; border: 0; }
+h1 { font-size: 1.25rem; font-weight: 700; white-space: nowrap; }
+h2 { font-size: 1.2rem; line-height: 1.3; font-weight: 700; }
+h3 { font-size: 1rem; margin-top: 1.4rem; }
+button, input, select { font: inherit; color: inherit; }
+button, select, input[type=text], input[type=number] { background: var(--field); border: 1px solid var(--edge); border-radius: 4px; padding: .4rem .75rem; min-height: 2.5rem; }
+button { cursor: pointer; }
+button:hover:not(:disabled) { border-color: var(--ink); }
+button:disabled { cursor: default; }
+.act { background: var(--paint-deep); border-color: var(--paint-deep); color: var(--on-deep); font-weight: 600; }
+:focus-visible { outline: 3px solid var(--mine); outline-offset: 2px; }
+a { color: var(--mine); }
+
+#update { display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; padding: .5rem 1.25rem; background: var(--sheet); }
+#update p { flex: 1 1 16rem; }
+header { display: flex; align-items: center; gap: .5rem 1.75rem; flex-wrap: wrap; padding: .6rem 1.25rem; }
+#modes { display: flex; gap: .25rem; }
+#modes button { background: none; border-color: transparent; }
+#modes button[aria-current=true] { background: var(--paint-deep); color: var(--on-deep); font-weight: 600; }
+.end { margin-left: auto; display: flex; gap: .5rem; }
+.end button { background: none; }
+
+main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 25rem; gap: 0 1.25rem; padding: 0 0 1.25rem 1.25rem; }
+#scope { display: flex; flex-direction: column; min-height: 0; gap: .75rem; }
+#glass { position: relative; flex: 1; min-height: 0; border-radius: 10px; overflow: hidden; background: #20282a; }
+#view { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; }
+#view:focus-visible { outline-offset: -4px; outline-color: #f0c04a; }
+.name { position: absolute; top: .75rem; padding: .15rem .6rem; background: #17251fdd; color: #fff; border-radius: 4px; pointer-events: none; max-width: 42%; }
+#nameA { left: .75rem; } #nameB { right: .75rem; text-align: right; }
+#scale { position: absolute; left: .75rem; bottom: .75rem; background: #17251fdd; color: #fff; border-radius: 4px; padding: .1rem .6rem .45rem; font-size: .875rem; pointer-events: none; }
+#scale i { position: absolute; left: .6rem; bottom: .3rem; height: 6px; border: solid #fff; border-width: 0 2px 2px; width: calc(100% - 1.2rem); }
+#busy { position: absolute; inset: 0; display: grid; place-items: center; background: #20282a; color: #fff; }
+#stage { display: flex; gap: .75rem 1.75rem; align-items: end; flex-wrap: wrap; }
+.knob { flex: 1 1 11rem; display: grid; grid-template-columns: 1fr auto; gap: .2rem .5rem; }
+.knob output { grid-row: 1; grid-column: 2; font-variant-numeric: tabular-nums; white-space: nowrap; align-self: end; }
+/* Knurled brass: the ribs move along with the hand. */
+.wheel { grid-column: 1 / -1; height: 2.5rem; border-radius: 6px; cursor: ew-resize; touch-action: none; border: 1px solid #6b5218;
+  background: linear-gradient(90deg, #2b1f05cc, #0000 22%, #fff5 50%, #0000 78%, #2b1f05cc), repeating-linear-gradient(90deg, #d9b052 0 3px, #8c6a22 5px 6px, #d9b052 8px) var(--turned, 0) 0; }
+.wheel[aria-disabled=true] { cursor: default; filter: grayscale(1) opacity(.45); }
+.zoom { display: flex; gap: .35rem; }
+
+#sheet { background: var(--sheet); border-radius: 10px 0 0 10px; padding: 1.1rem 1.25rem; overflow: auto; display: flex; flex-direction: column; gap: 1rem; }
+.setup { display: grid; grid-template-columns: minmax(0, 1fr); gap: .7rem; }
+fieldset { min-width: 0; }
+#levels { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+#levels legend { padding: 0; margin-bottom: .15rem; color: var(--soft); }
+#levels input { position: absolute; opacity: 0; }
+#levels span { display: grid; place-items: center; min-height: 2.5rem; border: 1px solid var(--edge); margin-right: -1px; background: var(--field); cursor: pointer; }
+#levels label:first-of-type span { border-radius: 4px 0 0 4px; } #levels label:last-of-type span { border-radius: 0 4px 4px 0; margin: 0; }
+#levels input:checked + span { background: var(--paint-deep); border-color: var(--paint-deep); color: var(--on-deep); font-weight: 600; }
+#levels input:focus-visible + span { outline: 3px solid var(--mine); outline-offset: 2px; position: relative; }
+#codeForm { display: flex; gap: .5rem; align-items: center; }
+#codeForm label { color: var(--soft); } #codeForm input { flex: 1; min-width: 0; letter-spacing: .04em; }
+#status:empty { display: none; } #status { color: var(--odd); }
+#task { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.4rem; }
+.part { display: grid; gap: .6rem; }
+.dim { color: var(--soft); }
+.good { color: var(--good); font-weight: 600; } .warn { color: var(--odd); font-weight: 600; } .bad { color: var(--bad); font-weight: 600; }
+.answers { display: grid; gap: .45rem; } .answers.pair { grid-template-columns: 1fr 1fr; } .answers.four { grid-template-columns: repeat(4, 1fr); }
+.answers button { text-align: left; } .answers.four button { text-align: center; }
+.answers button:disabled { color: var(--soft); }
+.answers .right { background: var(--goodbg); border-color: var(--good); color: var(--ink); } .answers .wrong { background: var(--badbg); border-color: var(--bad); color: var(--ink); }
+.note { border-left: 4px solid #c39432; padding-left: .8rem; }
+.legend { list-style: none; display: grid; gap: .35rem; }
+.legend li { display: grid; grid-template-columns: 2.5rem 1fr auto; gap: .6rem; align-items: center; }
+.legend i { height: 0; border-top: 4px solid; } .legend i.thin { border-top-style: dotted; }
+#next { margin-top: auto; flex: none; }
+
+dialog { width: min(46rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); border: 0; border-radius: 10px; padding: 1.5rem; background: var(--sheet); color: var(--ink); }
+dialog::backdrop { background: #0b1411a8; }
+dialog ul { padding-left: 1.2rem; } dialog li + li { margin-top: .35rem; }
+dialog dt { font-weight: 600; margin-top: .5rem; }
+dialog table { border-collapse: collapse; width: 100%; margin-bottom: .6rem; } dialog th { font-weight: 400; text-align: left; } dialog th, dialog td { padding: .3rem 0; border-bottom: 1px solid var(--edge); } dialog td { text-align: right; }
+dialog form { margin-top: 1.4rem; } .row { display: flex; gap: .8rem; align-items: center; flex-wrap: wrap; } .check { display: flex; gap: .5rem; margin: .4rem 0; }
+
+@media (max-width: 1080px) and (min-width: 861px) { header { gap: .5rem 1rem; } main { grid-template-columns: minmax(0, 1fr) 21rem; } }
+@media (max-width: 860px) {
+  body { height: auto; min-height: 100dvh; }
+  header { padding: .6rem .9rem; gap: .5rem; } h1 { font-size: 1.1rem; } .end button { padding: .4rem .55rem; } #modes { order: 3; width: 100%; display: grid; grid-template-columns: 1fr 1fr; }
+  #modes button { border-color: var(--edge); }
+  main { display: block; padding: 0; }
+  #glass { height: 58dvh; min-height: 20rem; flex: none; border-radius: 0; }
+  #stage { padding: 0 .9rem .9rem; } #sheet { border-radius: 10px 10px 0 0; padding: 1rem .9rem 1.5rem; }
+  .knob { flex-basis: 9rem; }
+}

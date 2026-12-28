@@ -1,0 +1,9 @@
+{
+  "build": "node build.js",
+  "page": "dist/Toolmark-Practice.html",
+  "dark": true,
+  "shots": [
+    { "name": "overview", "alt": "Twee krassporen naast elkaar in Sporen Vergelijken, met de overeenkomende lijnen aangegeven", "steps": [{ "run": "open('T1-0004').then(() => { moveTo(ex.move); [...document.querySelectorAll('#task button')][0].click(); })" }, { "wait": 1500 }] },
+    { "name": "cases", "alt": "Een gevonden huls en een proefhuls naast elkaar", "steps": [{ "run": "open('H1-0000').then(() => moveTo(12))" }, { "wait": 1500 }] }
+  ]
+}
