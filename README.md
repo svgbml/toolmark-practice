@@ -68,4 +68,4 @@ node look.js      # maakt de oefeningen in een browser en bewaart schermafbeeldi
 
 Een wijziging in `marks.js` of `exercise.js` kan bestaande codes een andere oefening geven.
 
-Nieuwe versie uitbrengen: verhoog `version` in `tool.js` en start bij *Actions* de workflow *Release*. Die maakt de release en zet het programma op de branch `program`, waar de updater kijkt. De updater werkt alleen als de repository openbaar is.
+Nieuwe versie uitbrengen: verhoog `version` in `tool.js`, pas `release-notes.md` aan en start bij *Actions* de workflow *Release*. Die maakt de release en zet het programma op de branch `program`, waar de updater kijkt. De updater werkt alleen als de repository openbaar is.
