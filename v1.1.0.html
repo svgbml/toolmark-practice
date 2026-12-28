@@ -1,0 +1,1266 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://raw.githubusercontent.com/svgbml/toolmark-practice/program/; form-action 'none'; base-uri 'none'">
+<title>Sporen Vergelijken</title>
+<link rel="icon" href="data:,">
+<style>
+/* The painted metal of a laboratory microscope, brass details, and a plain sheet of notes next to it. */
+:root {
+  color-scheme: light;
+  --paint: #b9c9bd; --paint-deep: #2d5a4c; --on-deep: #fff; --sheet: #f6f8f5; --ink: #17251f; --soft: #4a5c53; --edge: #7d9186;
+  --field: #fff; --mine: #1257b8; --good: #12713f; --odd: #a84a00; --bad: #b3212d; --goodbg: #dcefe2; --badbg: #f8dfe0;
+  font: 16px/1.5 Bahnschrift, "DIN Alternate", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+}
+:root[data-theme=dark] { color-scheme: dark; --paint: #2c3d35; --paint-deep: #a9d3bf; --on-deep: #10201a; --sheet: #1b2622; --ink: #e6eee9; --soft: #a9bab1; --edge: #6d8278; --field: #131c19; --mine: #8fbcff; --good: #76d39d; --odd: #ffb070; --bad: #ff9a9f; --goodbg: #1d4530; --badbg: #562a2d; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme=light]) { color-scheme: dark; --paint: #2c3d35; --paint-deep: #a9d3bf; --on-deep: #10201a; --sheet: #1b2622; --ink: #e6eee9; --soft: #a9bab1; --edge: #6d8278; --field: #131c19; --mine: #8fbcff; --good: #76d39d; --odd: #ffb070; --bad: #ff9a9f; --goodbg: #1d4530; --badbg: #562a2d; } }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; height: 100dvh; display: flex; flex-direction: column; background: var(--paint); color: var(--ink); }
+h1, h2, h3, p, ul, dl, dd, fieldset { margin: 0; padding: 0; border: 0; }
+h1 { font-size: 1.25rem; font-weight: 700; white-space: nowrap; }
+h2 { font-size: 1.2rem; line-height: 1.3; font-weight: 700; }
+h3 { font-size: 1rem; margin-top: 1.4rem; }
+button, input, select { font: inherit; color: inherit; }
+button, select, input[type=text], input[type=number] { background: var(--field); border: 1px solid var(--edge); border-radius: 4px; padding: .4rem .75rem; min-height: 2.5rem; }
+button { cursor: pointer; }
+button:hover:not(:disabled) { border-color: var(--ink); }
+button:disabled { cursor: default; }
+.act { background: var(--paint-deep); border-color: var(--paint-deep); color: var(--on-deep); font-weight: 600; }
+:focus-visible { outline: 3px solid var(--mine); outline-offset: 2px; }
+a { color: var(--mine); }
+
+#update { display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; padding: .5rem 1.25rem; background: var(--sheet); }
+#update p { flex: 1 1 16rem; }
+header { display: flex; align-items: center; gap: .5rem 1.75rem; flex-wrap: wrap; padding: .6rem 1.25rem; }
+#modes { display: flex; gap: .25rem; }
+#modes button { background: none; border-color: transparent; }
+#modes button[aria-current=true] { background: var(--paint-deep); color: var(--on-deep); font-weight: 600; }
+.end { margin-left: auto; display: flex; gap: .5rem; }
+.end button { background: none; }
+
+main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 25rem; gap: 0 1.25rem; padding: 0 0 1.25rem 1.25rem; }
+#scope { display: flex; flex-direction: column; min-height: 0; gap: .75rem; }
+#glass { position: relative; flex: 1; min-height: 0; border-radius: 10px; overflow: hidden; background: #20282a; }
+#view { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; }
+#view:focus-visible { outline-offset: -4px; outline-color: #f0c04a; }
+.name { position: absolute; top: .75rem; padding: .15rem .6rem; background: #17251fdd; color: #fff; border-radius: 4px; pointer-events: none; max-width: 42%; }
+#nameA { left: .75rem; } #nameB { right: .75rem; text-align: right; }
+#scale { position: absolute; left: .75rem; bottom: .75rem; background: #17251fdd; color: #fff; border-radius: 4px; padding: .1rem .6rem .45rem; font-size: .875rem; pointer-events: none; }
+#scale i { position: absolute; left: .6rem; bottom: .3rem; height: 6px; border: solid #fff; border-width: 0 2px 2px; width: calc(100% - 1.2rem); }
+#busy { position: absolute; inset: 0; display: grid; place-items: center; background: #20282a; color: #fff; }
+#stage { display: flex; gap: .75rem 1.75rem; align-items: end; flex-wrap: wrap; }
+.knob { flex: 1 1 11rem; display: grid; grid-template-columns: 1fr auto; gap: .2rem .5rem; }
+.knob output { grid-row: 1; grid-column: 2; font-variant-numeric: tabular-nums; white-space: nowrap; align-self: end; }
+/* Knurled brass: the ribs move along with the hand. */
+.wheel { grid-column: 1 / -1; height: 2.5rem; border-radius: 6px; cursor: ew-resize; touch-action: none; border: 1px solid #6b5218;
+  background: linear-gradient(90deg, #2b1f05cc, #0000 22%, #fff5 50%, #0000 78%, #2b1f05cc), repeating-linear-gradient(90deg, #d9b052 0 3px, #8c6a22 5px 6px, #d9b052 8px) var(--turned, 0) 0; }
+.wheel[aria-disabled=true] { cursor: default; filter: grayscale(1) opacity(.45); }
+.zoom { display: flex; gap: .35rem; }
+
+#sheet { background: var(--sheet); border-radius: 10px 0 0 10px; padding: 1.1rem 1.25rem; overflow: auto; display: flex; flex-direction: column; gap: 1rem; }
+.setup { display: grid; grid-template-columns: minmax(0, 1fr); gap: .7rem; }
+fieldset { min-width: 0; }
+#levels { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+#levels legend { padding: 0; margin-bottom: .15rem; color: var(--soft); }
+#levels input { position: absolute; opacity: 0; }
+#levels span { display: grid; place-items: center; min-height: 2.5rem; border: 1px solid var(--edge); margin-right: -1px; background: var(--field); cursor: pointer; }
+#levels label:first-of-type span { border-radius: 4px 0 0 4px; } #levels label:last-of-type span { border-radius: 0 4px 4px 0; margin: 0; }
+#levels input:checked + span { background: var(--paint-deep); border-color: var(--paint-deep); color: var(--on-deep); font-weight: 600; }
+#levels input:focus-visible + span { outline: 3px solid var(--mine); outline-offset: 2px; position: relative; }
+#codeForm { display: flex; gap: .5rem; align-items: center; }
+#codeForm label { color: var(--soft); } #codeForm input { flex: 1; min-width: 0; letter-spacing: .04em; }
+#status:empty { display: none; } #status { color: var(--odd); }
+#task { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.4rem; }
+.part { display: grid; gap: .6rem; }
+.dim { color: var(--soft); }
+.good { color: var(--good); font-weight: 600; } .warn { color: var(--odd); font-weight: 600; } .bad { color: var(--bad); font-weight: 600; }
+.answers { display: grid; gap: .45rem; } .answers.pair { grid-template-columns: 1fr 1fr; } .answers.four { grid-template-columns: repeat(4, 1fr); }
+.answers button { text-align: left; } .answers.four button { text-align: center; }
+.answers button:disabled { color: var(--soft); }
+.answers .right { background: var(--goodbg); border-color: var(--good); color: var(--ink); } .answers .wrong { background: var(--badbg); border-color: var(--bad); color: var(--ink); }
+.note { border-left: 4px solid #c39432; padding-left: .8rem; }
+.legend { list-style: none; display: grid; gap: .35rem; }
+.legend li { display: grid; grid-template-columns: 2.5rem 1fr auto; gap: .6rem; align-items: center; }
+.legend i { height: 0; border-top: 4px solid; } .legend i.thin { border-top-style: dotted; }
+#next { margin-top: auto; flex: none; }
+
+dialog { width: min(46rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); border: 0; border-radius: 10px; padding: 1.5rem; background: var(--sheet); color: var(--ink); }
+dialog::backdrop { background: #0b1411a8; }
+dialog ul { padding-left: 1.2rem; } dialog li + li { margin-top: .35rem; }
+dialog dt { font-weight: 600; margin-top: .5rem; }
+dialog table { border-collapse: collapse; width: 100%; margin-bottom: .6rem; } dialog th { font-weight: 400; text-align: left; } dialog th, dialog td { padding: .3rem 0; border-bottom: 1px solid var(--edge); } dialog td { text-align: right; }
+dialog form { margin-top: 1.4rem; } .row { display: flex; gap: .8rem; align-items: center; flex-wrap: wrap; } .check { display: flex; gap: .5rem; margin: .4rem 0; }
+
+@media (max-width: 1080px) and (min-width: 861px) { header { gap: .5rem 1rem; } main { grid-template-columns: minmax(0, 1fr) 21rem; } }
+@media (max-width: 860px) {
+  body { height: auto; min-height: 100dvh; }
+  header { padding: .6rem .9rem; gap: .5rem; } h1 { font-size: 1.1rem; } .end button { padding: .4rem .55rem; } #modes { order: 3; width: 100%; display: grid; grid-template-columns: 1fr 1fr; }
+  #modes button { border-color: var(--edge); }
+  main { display: block; padding: 0; }
+  #glass { height: 58dvh; min-height: 20rem; flex: none; border-radius: 0; }
+  #stage { padding: 0 .9rem .9rem; } #sheet { border-radius: 10px 10px 0 0; padding: 1rem .9rem 1.5rem; }
+  .knob { flex-basis: 9rem; }
+}
+</style>
+</head>
+<body>
+<div id="update" role="status" hidden>
+  <p id="updateText"></p>
+  <button type="button" id="updateInstall" class="act" data-t="updateInstall"></button>
+  <button type="button" id="updateLater" data-t="updateLater"></button>
+</div>
+<header>
+  <h1 data-t="app"></h1>
+  <nav id="modes">
+    <button type="button" data-mode="L" data-t="modeL"></button>
+    <button type="button" data-mode="T" data-t="modeT"></button>
+    <button type="button" data-mode="K" data-t="modeK"></button>
+    <button type="button" data-mode="H" data-t="modeH"></button>
+  </nav>
+  <div class="end">
+    <button type="button" id="help" data-t="help"></button>
+    <button type="button" id="lang"></button>
+  </div>
+</header>
+<main>
+  <section id="scope">
+    <div id="glass">
+      <canvas id="view" tabindex="0"></canvas>
+      <span id="nameA" class="name"></span><span id="nameB" class="name"></span>
+      <div id="scale"><i></i><span id="scaleText"></span></div>
+      <p id="busy" role="status" data-t="busy"></p>
+    </div>
+    <div id="stage">
+      <div class="knob"><span id="moveName"></span><div id="moveWheel" class="wheel"></div><output id="moveText"></output></div>
+      <div class="knob"><span data-t="lamp"></span><div id="lampWheel" class="wheel"></div><output id="lampText"></output></div>
+      <div class="zoom">
+        <button type="button" id="zoomOut">−</button><button type="button" id="zoomIn">+</button><button type="button" id="zoomAll" data-t="whole"></button>
+      </div>
+    </div>
+  </section>
+  <section id="sheet">
+    <div class="setup">
+      <fieldset id="levels"><legend data-t="level"></legend>
+        <label><input type="radio" name="level" value="1"><span data-t="level_1"></span></label>
+        <label><input type="radio" name="level" value="2"><span data-t="level_2"></span></label>
+        <label><input type="radio" name="level" value="3"><span data-t="level_3"></span></label>
+      </fieldset>
+      <form id="codeForm"><label for="code" data-t="code"></label><input type="text" id="code" autocomplete="off" spellcheck="false" maxlength="9"><button data-t="openCode"></button></form>
+    </div>
+    <p id="status" role="status"></p>
+    <div id="task"></div>
+    <button type="button" id="next" class="act" data-t="next"></button>
+  </section>
+</main>
+<dialog id="about" aria-labelledby="aboutTitle">
+  <h2 id="aboutTitle" data-t="help"></h2>
+  <h3 data-t="controlsTitle"></h3><ul id="controls"></ul>
+  <h3 data-t="conclusionsTitle"></h3><dl id="conclusions"></dl>
+  <h3 data-t="resultsTitle"></h3>
+  <table id="results"></table>
+  <button type="button" id="clear" data-t="clear"></button>
+  <h3 data-t="limitsTitle"></h3><ul id="limits"></ul>
+  <h3 data-t="sourcesTitle"></h3><ul id="sources"></ul>
+  <h3><label for="theme" data-t="theme"></label></h3><select id="theme"></select>
+  <h3 data-t="networkTitle"></h3><p id="network"></p>
+  <div id="updates">
+    <h3 data-t="updateTitle"></h3>
+    <label class="check"><input type="checkbox" id="updateAuto"><span data-t="updateAuto"></span></label>
+    <div class="row"><button type="button" id="updateCheck" data-t="updateCheck"></button><a id="updatePage" target="_blank" rel="noreferrer" data-t="updatePage"></a></div>
+    <p id="updateState" role="status"></p>
+  </div>
+  <form method="dialog"><button class="act" data-t="close"></button></form>
+</dialog>
+<script>
+'use strict';
+// Everything that differs per tool and is needed in more than one place.
+const TOOL = {
+  id: 'toolmark-practice',          // name of the repository; also the prefix for everything stored in the browser
+  version: '1.1.0',      // the release gets the same number, with a v in front
+  file: 'Toolmark-Practice.html',      // the finished program in dist/
+  connect: [],  // addresses the tool gets data from; if empty, the browser blocks all internet once a file is open
+};
+if (typeof module !== 'undefined') module.exports = TOOL;
+</script>
+<script>
+'use strict';
+// Texts of the shared parts. The texts of the tool itself are in text.js; a text there with the same name wins.
+globalThis.KIT_TEXT = {
+  nl: {
+    other: 'English', help: 'Uitleg', close: 'Sluiten', clear: 'Leegmaken', release: 'Laat los om te openen', limitsTitle: 'Waar je op moet letten',
+    theme: 'Weergave', theme_system: 'Zoals het apparaat', theme_light: 'Licht', theme_dark: 'Donker',
+    networkTitle: 'Internet', networkSealed: 'Je bestanden blijven op je eigen computer. Zodra je een bestand opent, blokkeert de browser elke verbinding, tot je op Leegmaken klikt.',
+    networkOther: 'Het programma haalt gegevens op bij: {hosts}.', networkUpdates: 'Het gedownloade programma kijkt hoogstens één keer per dag bij GitHub of er een nieuwe versie is.', versionNow: 'Dit is versie {v}.',
+    feedbackTitle: 'Feedback', feedbackOpen: 'Feedback geven op GitHub', feedbackText: 'Opent een bericht op GitHub met alleen de naam en versie van dit programma, je browser en de taal al ingevuld. Je leest het na en verstuurt het zelf. Daarvoor heb je een GitHub-account nodig, en iedereen kan het bericht lezen.',
+    feedbackWhat: '**Wat gaat er mis, of wat mis je?**', feedbackBefore: '**Wat deed je vlak daarvoor?**', feedbackPublic: '_Iedereen kan dit lezen. Zet er geen zaakgegevens, namen of eigen bestanden in._',
+    feedbackLang: 'Nederlands', feedbackFile: 'geopend als bestand', feedbackWeb: 'geopend op een website',
+    progressOpen: 'Naar mijn voortgang', progressText: 'zet deze totalen op één pagina met die van de andere oefentools. Ze blijven in je browser.',
+    updateNew: 'Versie {v} staat klaar; je gebruikt {now}. Klik op Bijwerken en kies dit programmabestand om het te vervangen.',
+    updateInstall: 'Bijwerken', updateLater: 'Later', updateTitle: 'Updates', updateCheck: 'Zoek nu', updateAuto: 'Elke dag automatisch naar updates zoeken', updatePage: 'Alle versies op GitHub',
+    updateBusy: 'Bezig met zoeken.', updateNone: 'Je hebt de nieuwste versie.', updateFail: 'Zoeken lukte niet. Controleer je internetverbinding of probeer het later opnieuw.',
+    updateSealed: 'Er is een bestand open, dus internet is geblokkeerd. Klik eerst op Leegmaken.',
+    updateSaved: 'Versie {v} staat bij je downloads. Open dat bestand; het oude kun je weggooien.', updateWriteFail: 'Vervangen lukte niet. Download versie {v} via Uitleg, Alle versies op GitHub.',
+    updateDone: 'Bijgewerkt naar versie {v}.', updateElsewhere: 'Versie {v} is opgeslagen, maar dit is nog het oude bestand. Open het nieuwe.',
+  },
+  en: {
+    other: 'Nederlands', help: 'Help', close: 'Close', clear: 'Clear', release: 'Release to open', limitsTitle: 'Keep in mind',
+    theme: 'Appearance', theme_system: 'Same as device', theme_light: 'Light', theme_dark: 'Dark',
+    networkTitle: 'Internet', networkSealed: 'Your files stay on your own computer. As soon as you open a file, the browser blocks every connection, until you click Clear.',
+    networkOther: 'The program gets data from: {hosts}.', networkUpdates: 'The downloaded program asks GitHub at most once a day whether there is a new version.', versionNow: 'This is version {v}.',
+    feedbackTitle: 'Feedback', feedbackOpen: 'Give feedback on GitHub', feedbackText: 'Opens a message on GitHub with only the name and version of this program, your browser and the language filled in. You read it and send it yourself. You need a GitHub account for that, and everyone can read the message.',
+    feedbackWhat: '**What goes wrong, or what is missing?**', feedbackBefore: '**What did you do just before that?**', feedbackPublic: '_Everyone can read this. Do not include case data, names or your own files._',
+    feedbackLang: 'English', feedbackFile: 'opened as a file', feedbackWeb: 'opened on a website',
+    progressOpen: 'To my progress', progressText: 'puts these totals on one page with those of the other practice tools. They stay in your browser.',
+    updateNew: 'Version {v} is ready; you are using {now}. Click Update and choose this program file to replace it.',
+    updateInstall: 'Update', updateLater: 'Later', updateTitle: 'Updates', updateCheck: 'Check now', updateAuto: 'Check for updates automatically every day', updatePage: 'All versions on GitHub',
+    updateBusy: 'Checking.', updateNone: 'You have the latest version.', updateFail: 'Checking failed. Check your internet connection or try again later.',
+    updateSealed: 'A file is open, so internet is blocked. Click Clear first.',
+    updateSaved: 'Version {v} is in your downloads. Open that file; you can delete the old one.', updateWriteFail: 'Replacing failed. Download version {v} through Help, All versions on GitHub.',
+    updateDone: 'Updated to version {v}.', updateElsewhere: 'Version {v} is saved, but this is still the old file. Open the new one.',
+  },
+};
+</script>
+<script>
+'use strict';
+// Shared by all tools made from the starter kit: files, tables, language, theme, storage and updates.
+// Keep changes for one tool in app.js, so that this file stays the same everywhere.
+
+// ---------- without a screen (also used by test.js) ----------
+const Kit = {
+  // Reads comma, semicolon or tab separated text, with quotes, into rows of cells.
+  parseCsv(text) {
+    text = text.replace(/^\uFEFF/, '');
+    const first = text.split(/\r?\n/, 1)[0].replace(/"[^"]*"/g, '');
+    const sep = [';', '\t', ','].map((s) => [first.split(s).length, s]).sort((a, b) => b[0] - a[0])[0][1];
+    const rows = [];
+    let row = [], cell = '', quoted = false;
+    const endRow = () => { row.push(cell); if (row.length > 1 || row[0].trim()) rows.push(row); row = []; cell = ''; };
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (quoted) {
+        if (c !== '"') cell += c;
+        else if (text[i + 1] === '"') { cell += '"'; i++; } else quoted = false;
+      } else if (c === '"' && cell === '') quoted = true;
+      else if (c === sep) { row.push(cell); cell = ''; }
+      else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; endRow(); }
+      else cell += c;
+    }
+    if (cell || row.length) endRow();
+    return rows;
+  },
+  // Dutch Excel expects a semicolon and a decimal comma. Text that Excel would run as a formula gets an apostrophe.
+  toCsv(rows, lang) {
+    const nl = lang === 'nl', sep = nl ? ';' : ',';
+    const cell = (v) => {
+      if (typeof v === 'number') return nl ? String(v).replace('.', ',') : String(v);
+      let s = String(v ?? '');
+      if (/^[=+\-@\t\r]/.test(s) && Kit.number(s) === null) s = `'${s}`;
+      return /[";,\t\r\n]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
+    };
+    return '\uFEFF' + rows.map((r) => r.map(cell).join(sep)).join('\r\n') + '\r\n';
+  },
+  // '1.234,5', '1,234.5', '12,4' and '1e-3' become numbers; anything else becomes null.
+  // One separator is read as the decimal sign, so '1.234' is 1.234.
+  number(s) {
+    s = String(s).trim().replace(/[\s\u00a0\u202f]/g, '');
+    if (/^[+-]?\d{1,3}(\.\d{3})+,\d+$/.test(s) || /^[+-]?\d{1,3}(\.\d{3}){2,}$/.test(s)) s = s.replaceAll('.', '').replace(',', '.');
+    else if (/^[+-]?\d{1,3}(,\d{3})+\.\d+$/.test(s) || /^[+-]?\d{1,3}(,\d{3}){2,}$/.test(s)) s = s.replaceAll(',', '');
+    else s = s.replace(',', '.');
+    return /^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(s) ? Number(s) : null;
+  },
+  isNewer(a, b) { // is version a newer than version b?
+    const [x, y] = [a, b].map((v) => v.split('.').map(Number));
+    const i = x.findIndex((n, k) => n !== y[k]);
+    return i >= 0 && x[i] > y[i];
+  },
+};
+globalThis.Kit = Kit;
+
+if (typeof document !== 'undefined') {
+  const $ = (id) => document.getElementById(id);
+  const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+
+  // ---------- storage ----------
+  // All tools on svgbml.github.io share one storage, so every key starts with the name of the tool.
+  const recall = (key, fallback = null) => { try { return JSON.parse(localStorage.getItem(`${TOOL.id}:${key}`)) ?? fallback; } catch { return fallback; } };
+  const remember = (key, value) => { try { localStorage.setItem(`${TOOL.id}:${key}`, JSON.stringify(value)); return true; } catch { return false; } };
+
+  // ---------- language and theme ----------
+  let lang = recall('lang') || (navigator.language.startsWith('nl') ? 'nl' : 'en');
+  const all = (key) => TEXT[lang][key] ?? KIT_TEXT[lang][key];
+  const t = (key, vars = {}) => all(key).replace(/\{(\w+)\}/g, (_, k) => vars[k]);
+  const num = (n, digits = 2) => (n === null ? '' : n.toLocaleString(lang === 'nl' ? 'nl-NL' : 'en-GB', { maximumFractionDigits: digits }));
+  const themes = ['system', 'light', 'dark'];
+  let theme = recall('theme', 'system');
+  function setTheme() {
+    if (theme === 'system') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = theme;
+    $('theme').value = theme;
+  }
+  function renderText() {
+    document.documentElement.lang = lang;
+    document.title = t('app');
+    document.querySelectorAll('[data-t]').forEach((e) => { e.textContent = t(e.dataset.t); });
+    $('lang').textContent = t('other');
+    $('lang').lang = lang === 'nl' ? 'en' : 'nl';
+    $('limits').replaceChildren(...all('limits').map((x) => el('li', {}, x)));
+    $('network').textContent = [TOOL.connect.length ? t('networkOther', { hosts: TOOL.connect.map((u) => new URL(u).host).join(', ') }) : t('networkSealed'), t('networkUpdates'), t('versionNow', { v: TOOL.version })].join(' ');
+    $('theme').replaceChildren(...themes.map((x) => el('option', { value: x }, t('theme_' + x))));
+    setTheme();
+    renderFeedback();
+    renderUpdate();
+    render(); // in app.js
+  }
+
+  // ---------- files ----------
+  function download(name, content, type = 'text/csv') {
+    const a = el('a', { href: URL.createObjectURL(new Blob([content], { type })), download: name });
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  }
+  // UTF-8, or the older Windows encoding that Excel and many instruments still write.
+  async function readText(file) {
+    const bytes = await file.arrayBuffer();
+    try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes); } catch { return new TextDecoder('windows-1252').decode(bytes); }
+  }
+  // Calls open(files) for the file button and for files dropped anywhere in the window.
+  function onFiles(open) {
+    let depth = 0;
+    const hint = (on) => { $('hint').hidden = !on; };
+    const hasFiles = (e) => e.dataTransfer?.types.includes('Files');
+    $('files').onchange = async (e) => { const list = [...e.target.files]; e.target.value = ''; if (list.length) { seal(); await open(list); } };
+    addEventListener('dragenter', (e) => { if (!hasFiles(e)) return; e.preventDefault(); depth++; hint(true); });
+    addEventListener('dragleave', () => { if (--depth <= 0) { depth = 0; hint(false); } });
+    addEventListener('dragover', (e) => { if (hasFiles(e)) e.preventDefault(); });
+    addEventListener('drop', async (e) => { if (!hasFiles(e)) return; e.preventDefault(); depth = 0; hint(false); const list = [...e.dataTransfer.files]; if (list.length) { seal(); await open(list); } });
+  }
+
+  // ---------- feedback ----------
+  // Fills in a new issue on GitHub. The person sees it there and sends it. Nothing from the person's files, answers or
+  // screen may go in here: only the name and version of the tool, the browser and the language.
+  function browserName(ua = navigator.userAgent) {
+    const [, name, v] = [['Edge', /Edg\w*\/(\d+)/], ['Opera', /OPR\/(\d+)/], ['Firefox', /(?:Firefox|FxiOS)\/(\d+)/], ['Chrome', /(?:Chrome|CriOS)\/(\d+)/], ['Safari', /Version\/(\d+).*Safari/]]
+      .map(([n, re]) => [re.test(ua), n, ua.match(re)?.[1]]).find(([ok]) => ok) ?? [];
+    const on = [['Android', /Android/], ['iPhone/iPad', /iPhone|iPad/], ['Windows', /Windows/], ['macOS', /Macintosh/], ['Linux', /Linux|CrOS/]].find(([, re]) => re.test(ua))?.[0];
+    return [name ? `${name} ${v}` : '?', on].filter(Boolean).join(', ');
+  }
+  function feedbackUrl() {
+    const facts = [`${TOOL.id} ${TOOL.version}`, browserName(), t('feedbackLang'), t(location.protocol === 'file:' ? 'feedbackFile' : 'feedbackWeb')];
+    const body = `${t('feedbackWhat')}\n\n\n\n${t('feedbackBefore')}\n\n\n\n${t('feedbackPublic')}\n\n---\n${facts.join('\n')}\n`;
+    return `https://github.com/svgbml/${TOOL.id}/issues/new?body=${encodeURIComponent(body)}`;
+  }
+  const feedbackBox = el('div', { id: 'feedback' }); // the kit makes this itself, so index.html needs nothing for it
+  function renderFeedback() {
+    feedbackBox.replaceChildren(el('h3', {}, t('feedbackTitle')), el('p', {}, t('feedbackText')),
+      el('p', {}, el('a', { href: feedbackUrl(), target: '_blank', rel: 'noreferrer' }, t('feedbackOpen'))));
+    if (!feedbackBox.isConnected) $('updates').before(feedbackBox);
+  }
+
+  // ---------- progress of practice tools ----------
+  // Puts a link after an element that opens the page with the results of all practice tools.
+  // parts: [[name nl, name en, right, total], ...] in whole numbers, counted since the results were last cleared.
+  // points: the numbers are points instead of questions. Call it each time the results are drawn; without results it hides.
+  // Leave out a total whose parts are in the list too, or answers count twice. The part after # is not sent to a server.
+  const bothNames = (key) => [TEXT.nl[key], TEXT.en[key]];
+  const progressBox = el('p', { id: 'progressLink' });
+  function showProgress(after, parts, points = false) {
+    const p = parts.filter((x) => x[3] > 0);
+    const code = btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify({ v: 1, t: TOOL.id, k: points ? 'p' : 'n', p }))));
+    const href = `https://svgbml.github.io/#voortgang=${code.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')}`;
+    progressBox.replaceChildren(el('a', { href, target: '_blank', rel: 'noreferrer' }, t('progressOpen')), ` ${t('progressText')}`);
+    progressBox.hidden = !p.length;
+    if (!progressBox.isConnected) after.after(progressBox);
+  }
+
+  // ---------- updates ----------
+  // The release workflow puts the newest program and latest.json on the branch "program".
+  // Only for the downloaded file: a page on the web is always the newest version.
+  const canUpdate = location.protocol === 'file:';
+  const source = `https://raw.githubusercontent.com/svgbml/${TOOL.id}/program/`;
+  const releases = `https://github.com/svgbml/${TOOL.id}/releases/latest`;
+  let updateState = null, newest = null, later = false, sealed = false; // newest: { version, bytes }, downloaded and checked
+  const get = async (name) => {
+    const r = await fetch(source + name, { cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(20000) });
+    if (!r.ok) throw new Error(r.status);
+    return r;
+  };
+  function renderUpdate() {
+    const vars = { v: newest?.version, now: TOOL.version };
+    $('update').hidden = !newest || later;
+    $('updateText').textContent = newest ? t(updateState === 'updateSaved' || updateState === 'updateWriteFail' ? updateState : 'updateNew', vars) : '';
+    $('updates').hidden = !canUpdate;
+    $('updateAuto').checked = recall('auto', true);
+    $('updateCheck').disabled = sealed || updateState === 'updateBusy';
+    $('updatePage').href = releases;
+    $('updateState').textContent = sealed && !newest ? t('updateSealed') : updateState ? t(updateState, vars) : '';
+  }
+  async function checkUpdate() {
+    updateState = 'updateBusy';
+    renderUpdate();
+    try {
+      const { version, sha256 } = await (await get('latest.json')).json();
+      if (!/^\d+\.\d+\.\d+$/.test(version)) throw new Error('version');
+      remember('newest', version);
+      if (Kit.isNewer(version, TOOL.version)) {
+        const bytes = await (await get(`v${version}.html`)).arrayBuffer();
+        const hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))].map((b) => b.toString(16).padStart(2, '0')).join('');
+        if (hash !== sha256) throw new Error('incomplete download');
+        newest = { version, bytes };
+        later = false;
+        updateState = 'updateNew';
+      } else updateState = 'updateNone';
+    } catch { updateState = 'updateFail'; } // offline, no release yet, or an incomplete download
+    remember('checked', Date.now());
+    renderUpdate();
+  }
+  // Chrome and Edge can replace the program itself; other browsers save the new file as a download.
+  async function installUpdate() {
+    const { version, bytes } = newest;
+    if (!globalThis.showSaveFilePicker) {
+      download(TOOL.file, bytes, 'text/html');
+      updateState = 'updateSaved';
+      return renderUpdate();
+    }
+    try {
+      const own = decodeURIComponent(location.pathname.split('/').pop()) || TOOL.file;
+      const handle = await showSaveFilePicker({ id: 'program', startIn: 'downloads', suggestedName: own, types: [{ accept: { 'text/html': ['.html'] } }] });
+      const out = await handle.createWritable();
+      await out.write(bytes);
+      await out.close();
+      remember('installed', version);
+      location.reload(); // the same file, now with the new version in it
+    } catch (e) {
+      if (e.name === 'AbortError') return; // the person closed the window
+      updateState = 'updateWriteFail';
+      renderUpdate();
+    }
+  }
+  // After this the browser refuses every connection until the page is loaded again.
+  // onFiles calls it; call it yourself when private data comes in another way, such as typing or pasting.
+  function seal() {
+    if (sealed || TOOL.connect.length) return;
+    sealed = true;
+    document.head.append(el('meta', { httpEquiv: 'Content-Security-Policy', content: "connect-src 'none'" }));
+    renderUpdate();
+  }
+
+  // ---------- start ----------
+  // app.js calls this once, after it has defined render().
+  function start() {
+    $('lang').onclick = () => { lang = lang === 'nl' ? 'en' : 'nl'; remember('lang', lang); renderText(); };
+    $('theme').onchange = () => { theme = $('theme').value; remember('theme', theme); setTheme(); };
+    $('help').onclick = () => $('about').showModal();
+    $('clear').onclick = () => location.reload(); // empties everything and allows the update check again
+    $('updateCheck').onclick = checkUpdate;
+    $('updateInstall').onclick = installUpdate;
+    $('updateLater').onclick = () => { later = true; renderUpdate(); };
+    $('updateAuto').onchange = () => remember('auto', $('updateAuto').checked);
+    renderText();
+    const installed = recall('installed'); // set just before the restart after an update
+    if (installed) {
+      remember('installed', null);
+      $('status').textContent = installed === TOOL.version ? t('updateDone', { v: installed }) : t('updateElsewhere', { v: installed });
+      if (installed !== TOOL.version) return;
+    }
+    const known = recall('newest') || TOOL.version;
+    if (canUpdate && recall('auto', true) && (Date.now() - recall('checked', 0) > 864e5 || Kit.isNewer(known, TOOL.version))) checkUpdate();
+  }
+  Object.assign(globalThis, { $, el, recall, remember, t, num, download, readText, onFiles, seal, start, showProgress, bothNames });
+  Object.defineProperty(globalThis, 'lang', { get: () => lang });
+}
+</script>
+<script>
+'use strict';
+// Makes invented tools, toolmarks and cartridge cases, as height maps. No screen in here.
+// Lengths are in millimetres. A striated mark is a list of lines across the width of a blade; the breech face
+// of a cartridge case is the same kind of list, laid out as straight, arched, crossed or round lines.
+const Marks = (() => {
+  // ---------- chance that always repeats for the same text ----------
+  function random(text) {
+    let h = 1779033703;
+    for (const c of text) { h = Math.imul(h ^ c.charCodeAt(0), 3432918353); h = (h << 13) | (h >>> 19); }
+    const next = () => { h = (h + 0x6d2b79f5) | 0; let v = Math.imul(h ^ (h >>> 15), 1 | h); v = (v + Math.imul(v ^ (v >>> 7), 61 | v)) ^ v; return ((v ^ (v >>> 14)) >>> 0) / 4294967296; };
+    next.between = (a, b) => a + (b - a) * next();
+    next.pick = (list) => list[Math.floor(next() * list.length)];
+    next.normal = () => Math.sqrt(-2 * Math.log(1 - next())) * Math.cos(2 * Math.PI * next());
+    return next;
+  }
+
+  // ---------- lines ----------
+  // A line: x = place, s = width (sigma), h = height; positive is a ridge in the mark, negative a groove.
+  function lines(rnd, from, to, { gap = 0.09, least = 0.05, coarse = 0 } = {}) {
+    const out = [];
+    for (let x = from + rnd.between(0.04, 0.08); x < to - 0.04; x += least - (gap - least) * Math.log(1 - rnd())) {
+      const big = rnd() < coarse;
+      out.push({ x, s: big ? rnd.between(0.017, 0.024) : rnd.between(0.008, 0.016), h: (rnd() < 0.6 ? 1 : -1) * (big ? rnd.between(0.8, 1.1) : rnd.between(0.45, 0.95)), coarse: big });
+    }
+    return out;
+  }
+  // The same lines after one use of the tool: a few are missing, all are slightly different, and some are new.
+  function wear(rnd, list, from, to, { keep, extra, jitter = 0.003, least = 0.045 }) {
+    const out = list.filter((l) => l.x > from + 0.02 && l.x < to - 0.02 && rnd() < (l.coarse ? Math.max(keep, 0.95) : keep))
+      .map((l) => ({ ...l, x: l.x + jitter * Math.max(-2, Math.min(2, rnd.normal())), h: l.h * rnd.between(0.85, 1.15) }));
+    for (let n = Math.round(extra * (to - from)); n > 0; n--) {
+      const x = rnd.between(from + 0.05, to - 0.05);
+      if (out.every((l) => Math.abs(l.x - x) > least)) out.push({ x, s: rnd.between(0.008, 0.016), h: (rnd() < 0.6 ? 1 : -1) * rnd.between(0.45, 0.9), extra: true });
+    }
+    return out.sort((a, b) => a.x - b.x);
+  }
+
+  // ---------- comparing lists of lines ----------
+  // Lines agree when they are in the same relative place, are both ridge or both groove, and have a similar height.
+  const TOLERANCE = 0.012;
+  const alike = (a, b, shift) => Math.abs(a.x - b.x - shift) < TOLERANCE && a.h * b.h > 0 && Math.abs(Math.log(a.h / b.h)) < 0.6;
+  // shift: added to the places in b. range: the part that both marks show, in the places of a.
+  function compare(a, b, shift = 0, range = [-Infinity, Infinity]) {
+    const inside = (x) => x > range[0] && x < range[1];
+    const all = [], left = b.filter((l) => inside(l.x + shift));
+    for (const l of a.filter((q) => inside(q.x))) {
+      const k = left.findIndex((r) => alike(l, r, shift));
+      if (k < 0) all.push({ x: l.x, a: l }); else all.push({ x: l.x, a: l, b: left.splice(k, 1)[0] });
+    }
+    all.push(...left.map((r) => ({ x: r.x + shift, b: r })));
+    all.sort((p, q) => p.x - q.x);
+    const runs = [];
+    let run = 0;
+    for (const l of [...all, {}]) { if (l.a && l.b) l.run = runs.length, run++; else { if (run) runs.push(run); run = 0; } }
+    return { shift, all, pairs: all.filter((l) => l.a && l.b), runs, longest: Math.max(0, ...runs), met: criterion(runs) };
+  }
+  // Biasotti and Murdock (1997), for three-dimensional marks: one group of six, or two groups of three.
+  const criterion = (runs) => runs.some((n) => n >= 6) || runs.filter((n) => n >= 3).length >= 2;
+  // The position where two marks agree best by chance.
+  function best(a, b, reach) {
+    let top = null;
+    for (let s = -reach; s <= reach; s += 0.006) {
+      const c = compare(a, b, s, overlap(a, b, s));
+      const value = (c.met ? 100 : 0) + c.longest * 3 + c.pairs.length;
+      if (!top || value > top.value) top = { value, ...c };
+    }
+    return top;
+  }
+  const ends = (l) => (l.length ? [l[0].x, l[l.length - 1].x] : [0, 0]);
+  function overlap(a, b, shift) { const [p, q] = ends(a), [r, s] = ends(b); return [Math.max(p, r + shift) - 0.013, Math.min(q, s + shift) + 0.013]; }
+
+  // ---------- noise ----------
+  function grain(rnd, W, H, cellX, cellY) { // smooth random surface, cells in pixels
+    const nx = Math.ceil(W / cellX) + 2, ny = Math.ceil(H / cellY) + 2, g = Float32Array.from({ length: nx * ny }, () => rnd() * 2 - 1), out = new Float32Array(W * H);
+    for (let y = 0; y < H; y++) {
+      const v = y / cellY, j = Math.floor(v), fy = v - j, sy = fy * fy * (3 - 2 * fy);
+      for (let x = 0; x < W; x++) {
+        const u = x / cellX, i = Math.floor(u), fx = u - i, sx = fx * fx * (3 - 2 * fx), k = j * nx + i;
+        out[y * W + x] = (g[k] * (1 - sx) + g[k + 1] * sx) * (1 - sy) + (g[k + nx] * (1 - sx) + g[k + nx + 1] * sx) * sy;
+      }
+    }
+    return out;
+  }
+  const step = (d, w) => 1 / (1 + Math.exp(-d / w)); // from 0 to 1 around d = 0
+
+  // ---------- a striated toolmark ----------
+  const STRIP = { W: 1200, H: 880, mm: 4.4, px: 200 }; // pixels per mm
+  // offset: where place 0 of the blade lies in the picture. from, to: the part of the blade that left a mark.
+  // sharp: [top, bottom], is that side the real corner of the blade, or does the mark just fade away?
+  function strip(seed, { lines: list, offset, from, to, sharp, rough }) {
+    const { W, H, px } = STRIP, rnd = random(seed), h = grain(rnd, W, H, 3, 260); // rolled metal, across the direction of the mark
+    const fine = grain(rnd, W, H, 3, 3), mid = grain(rnd, W, H, 40, 14);
+    const y0 = (offset + from) * px, y1 = (offset + to) * px, tilt = rnd.between(-0.004, 0.004), bend = rnd.between(0, 6.28);
+    const drift = Float32Array.from({ length: W }, (_, x) => tilt * (x - W / 2) + 0.8 * Math.sin(x / 210 + bend));
+    const inside = new Float32Array(H);
+    for (let y = 0; y < H; y++) inside[y] = step(y - y0, sharp[0] ? 1.6 : 16) * step(y1 - y, sharp[1] ? 1.6 : 16);
+    for (let y = 0; y < H; y++) {
+      const m = inside[y];
+      for (let x = 0; x < W; x++) { const k = y * W + x; h[k] = h[k] * 1.1 * (1 - 0.85 * m) + fine[k] * (0.22 + 0.5 * rough) + mid[k] * (0.5 + 3.2 * rough) - 7 * m; }
+    }
+    for (const l of list) { // every line, column by column, with a strength that varies along the mark
+      const y = (offset + l.x) * px, s = l.s * px, reach = Math.ceil(3.2 * s), p = [rnd.between(0, 6.28), rnd.between(0, 6.28), rnd.between(120, 260), rnd.between(40, 90)];
+      for (let x = 0; x < W; x++) {
+        const c = y + drift[x], amp = l.h * 5.2 * s / 2.6 * (0.86 + 0.17 * Math.sin(x / p[2] + p[0]) + 0.08 * Math.sin(x / p[3] + p[1])) * (1 - 0.35 * rough);
+        for (let r = Math.max(0, Math.floor(c - reach)); r <= Math.min(H - 1, c + reach); r++) h[r * W + x] += amp * Math.exp(-((r - c) ** 2) / (2 * s * s)) * inside[r];
+      }
+    }
+    return { W, H, px, h };
+  }
+
+  // ---------- a cartridge case, seen from the back ----------
+  const CASE = { W: 1000, H: 1000, px: 98, head: 4.95, primer: 2.2, R: 5.5, off: 0.55 }; // px per mm; R: radius of the arcs; off: how far the round lines are off centre
+  const PINS = ['round', 'oval', 'rect'], BREECHES = ['parallel', 'arched', 'cross', 'circular'], EJECTORS = [7, 8, 9, 10];
+  // Which line of the breech face passes through a point, and where a line crosses the vertical x = constant.
+  const place = { parallel: (x, y) => y, cross: (x, y) => y, arched: (x, y) => Math.hypot(x, y + CASE.R) - CASE.R, circular: (x, y) => Math.hypot(x, y + CASE.off) };
+  const crossing = {
+    parallel: (u) => [u], cross: (u) => [u],
+    arched: (u, x) => [Math.sqrt(Math.max(0, (u + CASE.R) ** 2 - x * x)) - CASE.R],
+    circular: (u, x) => (u > Math.abs(x) ? [1, -1].map((k) => k * Math.sqrt(u * u - x * x) - CASE.off) : []),
+  };
+  const span = (breech) => (breech === 'circular' ? [0.1, CASE.primer + CASE.off] : [-CASE.primer, CASE.primer]);
+  const pinSize = { round: [0.78, 0.78], oval: [0.62, 1.0], rect: [0.55, 0.95] };
+  function inPin(pin, x, y) { // below 0 is inside the impression of the firing pin; in mm
+    const [a, b] = pinSize[pin];
+    if (pin === 'rect') { const u = Math.abs(x) - a + 0.12, v = Math.abs(y) - b + 0.12; return Math.hypot(Math.max(u, 0), Math.max(v, 0)) + Math.min(Math.max(u, v), 0) - 0.12; }
+    return (Math.hypot(x / a, y / b) - 1) * Math.min(a, b);
+  }
+  // A clock hour as a direction, with the extractor at 3 o'clock; y points down.
+  const clock = (hour) => (hour / 12) * 2 * Math.PI - Math.PI / 2;
+  function cartridge(seed, gun, { lines: list, lines2 = [], rough, press = 1 }) {
+    const { W, H, px, head, primer } = CASE, rnd = random(seed), h = grain(rnd, W, H, 4, 4), wide = grain(rnd, W, H, 46, 46);
+    const table = (l) => { // height of every place, 400 steps per mm
+      const t = new Float32Array(400 * 8);
+      for (const q of l) { const c = (q.x + 4) * 400, s = q.s * 1.25 * 400; for (let i = Math.max(0, Math.floor(c - 3.2 * s)); i < Math.min(t.length, c + 3.2 * s); i++) t[i] += q.h * q.s * Math.exp(-((i - c) ** 2) / (2 * s * s)); }
+      return t;
+    };
+    const rows = table(list), cols = table(lines2), at = place[gun.breech], turned = rnd.between(3, 5);
+    const eject = clock(gun.ejector), ex = 3.75 * Math.cos(eject), ey = 3.75 * Math.sin(eject), scratch = Array.from({ length: 5 }, () => [rnd.between(-0.42, 0.42), rnd.between(0.25, 0.6)]);
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+      const x = (i - W / 2) / px, y = (j - H / 2) / px, r = Math.hypot(x, y), k = j * W + i;
+      let v = h[k] * (0.3 + 0.5 * rough) + wide[k] * (0.8 + 2.6 * rough);
+      if (r > primer + 0.06) { // the brass head: turned on a lathe, with a bevelled edge
+        v += 0.35 * Math.sin(r * 60 + turned) * h[k] - 26 * step(r - head + 0.12, 0.05);
+        const a = Math.cos(eject) * (x - ex) + Math.sin(eject) * (y - ey), b = -Math.sin(eject) * (x - ex) + Math.cos(eject) * (y - ey); // ejector: along and across
+        if (Math.abs(a) < 0.9 && Math.abs(b) < 0.9) v -= 17 * step(0.33 - Math.abs(a), 0.022) * step((gun.ejectorShape === 'triangle' ? 0.3 * (1 - a / 0.4) : 0.42) - Math.abs(b), 0.022) * (0.85 + 0.15 * Math.sin(a * 40));
+        if (x > 4.1 && Math.abs(y) < 0.75) for (const [c, len] of scratch) v -= 9 * step(x - 4.75 + len, 0.04) * Math.exp(-(((y - c) / 0.045) ** 2)); // extractor
+      } else {
+        const p = inPin(gun.pin, x, y), out = step(p - 0.05, 0.02), u = at(x, y);
+        v += (rows[Math.max(0, Math.min(3199, Math.round((u + 4) * 400)))] + cols[Math.max(0, Math.min(3199, Math.round((x + 4) * 400)))]) * 330 * out * press * (1 - 0.35 * rough);
+        v += 7 * Math.exp(-(((p - 0.05) / 0.05) ** 2)); // the metal that the pin pushed up
+        if (p < 0.02) v -= gun.pin === 'rect' ? 48 * step(-p, 0.045) : 62 * Math.sqrt(Math.min(1, Math.max(0, -p) / 0.6));
+      }
+      v -= 34 * Math.exp(-(((r - primer - 0.03) / 0.045) ** 2)); // the gap around the primer
+      h[k] = v;
+    }
+    return { W, H, px, h };
+  }
+
+  // ---------- light ----------
+  // Fills out (RGBA) with the surface lit from one side. angle: 0 = from the right, a quarter turn = from the top.
+  function light(map, angle, out, colour) {
+    const { W, H, h } = map, c = Math.cos(angle) * 0.62, s = -Math.sin(angle) * 0.62;
+    for (let y = 0, k = 0; y < H; y++) for (let x = 0; x < W; x++, k++) {
+      const gx = h[y * W + Math.min(W - 1, x + 1)] - h[y * W + Math.max(0, x - 1)], gy = h[Math.min(H - 1, y + 1) * W + x] - h[Math.max(0, y - 1) * W + x];
+      const n = 1 / Math.sqrt(1 + 0.1 * (gx * gx + gy * gy)), d = 0.66 * n - 0.44 * (gx * c + gy * s) * n, shine = d > 0.86 ? (d - 0.86) * 1.5 : 0;
+      const p = colour(x, y), v = Math.max(0.04, d) * 1.16, o = k * 4;
+      out[o] = p[0] * v + 255 * shine; out[o + 1] = p[1] * v + 255 * shine; out[o + 2] = p[2] * v + 250 * shine; out[o + 3] = p[3];
+    }
+  }
+  const STEEL = [176, 181, 182, 255], BRASS = [205, 170, 98, 255], NICKEL = [188, 187, 180, 255], NONE = [0, 0, 0, 0];
+  const steel = () => STEEL;
+  const caseColour = (x, y) => { const r = Math.hypot(x - CASE.W / 2, y - CASE.H / 2) / CASE.px; return r > CASE.head ? NONE : r > CASE.primer + 0.04 ? BRASS : NICKEL; };
+
+  return { random, lines, wear, compare, best, criterion, TOLERANCE, strip, STRIP, cartridge, CASE, PINS, BREECHES, EJECTORS, crossing, place, span, inPin, clock, light, steel, caseColour };
+})();
+if (typeof module !== 'undefined') module.exports = Marks;
+globalThis.Marks = Marks;
+</script>
+<script>
+'use strict';
+// Turns a code such as T2-4821 into an exercise, and scores the answers. No screen in here.
+// L = count matching lines, T = compare toolmarks, K = features of a cartridge case, H = compare cartridge cases;
+// then the level (1 to 3) and a number of four digits.
+const Exercise = (() => {
+  const { random, lines, wear, compare, best } = Marks;
+  const CLICK = 0.025;  // mm; a click counts for the nearest matching line within this distance
+  const ALIGNED = { T: 0.025, H: 2.5 }; // mm, degrees; within this the marks count as lined up
+
+  function parse(text) {
+    const m = /^\s*([LTKH])\s*([1-3])\s*-?\s*(\d{4})\s*$/i.exec(text);
+    return m && { mode: m[1].toUpperCase(), level: Number(m[2]), code: `${m[1].toUpperCase()}${m[2]}-${m[3]}` };
+  }
+  const newCode = (mode, level) => `${mode}${level}-${String(Math.floor(Math.random() * 10000)).padStart(4, '0')}`;
+
+  // How often each situation comes up. few: too little left to decide. sub: another tool from the same batch,
+  // with the same machining lines. class: a visible difference in shape or size. none: nothing left to compare.
+  const SITUATIONS = {
+    T: [{ same: 45, diff: 35, class: 20 }, { same: 35, diff: 25, class: 13, few: 15, none: 12 }, { same: 27, diff: 20, class: 8, few: 15, sub: 20, none: 10 }],
+    H: [{ same: 45, diff: 30, class: 25 }, { same: 38, diff: 25, class: 20, few: 17 }, { same: 30, diff: 20, class: 12, few: 18, sub: 20 }],
+  };
+  function draw(rnd, chances) {
+    let n = rnd() * Object.values(chances).reduce((a, b) => a + b, 0);
+    for (const [k, v] of Object.entries(chances)) if ((n -= v) < 0) return k;
+  }
+  // Another tool from the same batch: the coarse machining lines stay, the fine lines are its own.
+  function sister(rnd, list, from, to, fresh) {
+    const out = list.filter((l) => l.coarse), least = fresh.least * 0.9;
+    for (const l of lines(rnd, from, to, fresh)) if (out.every((q) => Math.abs(q.x - l.x) > least)) out.push(l);
+    return out.sort((a, b) => a.x - b.x);
+  }
+
+  // ---------- toolmarks ----------
+  const WIDTHS = [1.9, 2.4, 2.9, 3.4], STRIP_LINES = { gap: 0.09, least: 0.05 };
+  function tryStrip(rnd, kind, level) {
+    const width = rnd.pick(WIDTHS), other = kind === 'class' ? rnd.pick(WIDTHS.filter((w) => Math.abs(w - width) > 0.4)) : width;
+    const blade = lines(rnd, 0, width, { ...STRIP_LINES, coarse: kind === 'sub' ? 0.72 : 0.12 });
+    const second = kind === 'same' || kind === 'few' || kind === 'none' ? blade : kind === 'sub' ? sister(rnd, blade, 0, width, { gap: 0.16, least: 0.06 }) : lines(rnd, 0, other, { ...STRIP_LINES, coarse: 0.12 });
+    const whole = kind === 'class' || (level === 1 && kind !== 'few');
+    const part = whole ? width : kind === 'few' ? rnd.between(0.5, 0.75) : kind === 'none' ? rnd.between(0.5, 1.1) : Math.min(width, rnd.between(...(level === 2 ? [1.3, 1.9] : [1.05, 1.5])));
+    const from = whole ? 0 : rnd.between(0, width - part), to = from + part;
+    const a = kind === 'none' ? [] : wear(rnd, blade, from, to, { keep: kind === 'few' ? 0.62 : [0.95, 0.84, 0.74][level - 1], extra: [0.4, 1.2, 2][level - 1] });
+    const b = wear(rnd, second, 0, other, { keep: [0.97, 0.94, 0.9][level - 1], extra: 0.4 });
+    const own = kind === 'same' || kind === 'few' || kind === 'sub';
+    const key = own ? compare(a, b, 0, [from, to]) : best(a, b, 1.4);
+    const n = key.pairs.length;
+    const good = { same: () => key.met && key.longest >= [7, 5, 4][level - 1], few: () => !key.met && n >= 2 && n <= 6, sub: () => n >= 6 && n >= 0.5 * a.length && n <= 0.85 * a.length && key.longest >= 3, diff: () => !key.met && key.longest <= 4, class: () => !key.met, none: () => true }[kind]();
+    return good && { a, b, from, to, width, other, key, whole };
+  }
+  function buildStrip(code, mode, level, kind) {
+    let r, n = 0;
+    do r = tryStrip(random(`${code} ${n++}`), kind, level); while (!r);
+    const rnd = random(`${code} place`), room = Marks.STRIP.mm;
+    const place = (from, to) => (room - from - to) / 2 + rnd.between(-0.25, 0.25);
+    const offA = place(r.from, r.to);
+    const offB = place(0, r.other);
+    const move = offA + r.key.shift - offB;
+    const rough = kind === 'none' ? 1 : [0.05, 0.28, 0.5][level - 1];
+    return { ...r, offA, offB, move, start: rnd.pick([-1, 1]) * rnd.between(0.35, 0.8) + move, make: () => [
+      Marks.strip(`${code} a`, { lines: r.a, offset: offA, from: r.from, to: r.to, sharp: [r.from < 0.02, r.to > r.width - 0.02], rough }),
+      Marks.strip(`${code} b`, { lines: r.b, offset: offB, from: 0, to: r.other, sharp: [true, true], rough: 0.05 })] };
+  }
+  // Counting: both marks are lined up already, at the true position or where another tool agrees best by chance.
+  function buildCount(code, level) {
+    for (let n = 0; ; n++) {
+      const rnd = random(`${code} ${n}`), same = random(`${code} same`)() < 0.65, width = rnd.between(1.6, 2.1);
+      const blade = lines(rnd, 0, width, { gap: 0.105, least: 0.062, coarse: 0.15 }), second = same ? blade : lines(rnd, 0, width, { gap: 0.105, least: 0.062, coarse: 0.15 });
+      const a = wear(rnd, blade, 0, width, { keep: [0.88, 0.8, 0.72][level - 1], extra: level * 0.6, least: 0.06 }), b = wear(rnd, second, 0, width, { keep: [0.9, 0.84, 0.78][level - 1], extra: level * 0.6, least: 0.06 });
+      const key = same ? compare(a, b, 0) : best(a, b, 0.3);
+      if (key.pairs.length < (same ? 5 : 3) || (!same && key.met)) continue;
+      const offA = (Marks.STRIP.mm - width) / 2, offB = offA + key.shift, rough = [0.03, 0.15, 0.3][level - 1];
+      const make = () => [[a, offA, 'a'], [b, offB, 'b']].map(([l, offset, s]) => Marks.strip(`${code} ${s}`, { lines: l, offset, from: 0, to: width, sharp: [true, true], rough }));
+      return { a, b, from: 0, to: width, key, same, offA, offB, move: 0, start: 0, make };
+    }
+  }
+
+  // ---------- cartridge cases ----------
+  const CASE_LINES = { gap: 0.17, least: 0.1 };
+  const thick = (list) => list.map((l) => ({ ...l, s: l.s * 1.7 }));
+  function gun(rnd) {
+    return { pin: rnd.pick(Marks.PINS), breech: rnd.pick(Marks.BREECHES), ejector: rnd.pick(Marks.EJECTORS), ejectorShape: rnd.pick(['rect', 'triangle']) };
+  }
+  function buildCase(code, level, kind) {
+    for (let n = 0; ; n++) {
+      const rnd = random(`${code} ${n}`), one = gun(rnd), two = { ...one };
+      let differs = null;
+      if (kind === 'sub') one.breech = two.breech = rnd.pick(['parallel', 'arched', 'circular']);
+      if (kind === 'class') {
+        differs = rnd.pick(['pin', 'breech', 'ejector']);
+        if (differs === 'ejector') two.ejector = rnd.pick(Marks.EJECTORS.filter((e) => Math.abs(e - one.ejector) >= 2));
+        else two[differs] = rnd.pick((differs === 'pin' ? Marks.PINS : Marks.BREECHES).filter((k) => k !== one[differs]));
+      }
+      const face = (g, list) => list ?? lines(rnd, ...Marks.span(g.breech), { ...CASE_LINES, coarse: kind === 'sub' ? 0.65 : 0.2 });
+      const la = face(one), own = kind === 'same' || kind === 'few', lb = own ? la : kind === 'sub' ? sister(rnd, la, ...Marks.span(one.breech), CASE_LINES) : face(two);
+      const ca = lines(rnd, -2.2, 2.2, CASE_LINES), cb = own ? ca : lines(rnd, -2.2, 2.2, CASE_LINES);
+      const keep = kind === 'few' ? 0.14 : [0.94, 0.82, 0.7][level - 1], worn = (l, s, k) => wear(rnd, l, ...s, { keep: k, extra: kind === 'few' ? 0.3 : level * 0.3, least: 0.09 });
+      const a = worn(la, Marks.span(one.breech), keep), b = worn(lb, Marks.span(two.breech), 0.95), key = compare(a, b, 0), pairs = key.pairs.length;
+      const good = { same: () => pairs >= [14, 10, 8][level - 1], few: () => pairs >= 1 && pairs <= 3 && a.length <= 6, sub: () => pairs >= 8 && pairs <= 0.85 * a.length, diff: () => pairs <= 6 && !key.met, class: () => pairs <= 6 && !key.met }[kind]();
+      if (!good) continue;
+      const cross = (g, l, k) => (g.breech === 'cross' ? thick(worn(l, [-2.2, 2.2], k)) : []), a2 = cross(one, ca, keep), b2 = cross(two, cb, 0.95);
+      const rough = kind === 'few' ? 0.85 : [0.05, 0.3, 0.5][level - 1], turn = rnd.pick([-1, 1]) * rnd.between(35, 160);
+      return { a, b, key, one, two, differs, move: 0, start: turn, make: () => [
+        Marks.cartridge(`${code} a`, one, { lines: thick(a), lines2: a2, rough }), Marks.cartridge(`${code} b`, two, { lines: thick(b), lines2: b2, rough: 0.05 })] };
+    }
+  }
+
+  function build(code) {
+    const { mode, level } = parse(code), rnd = random(`exercise ${code}`), head = { code, mode, level };
+    if (mode === 'L') return { ...head, ...buildCount(code, level) };
+    if (mode === 'K') {
+      const one = gun(rnd), l = lines(rnd, ...Marks.span(one.breech), CASE_LINES), l2 = one.breech === 'cross' ? lines(rnd, -2.2, 2.2, CASE_LINES) : [];
+      const rough = [0.05, 0.4, 0.75][level - 1], keep = { keep: [1, 0.8, 0.6][level - 1], extra: 0 };
+      return { ...head, one, start: rnd.pick([-1, 1]) * rnd.between(25, 170), make: () => [Marks.cartridge(code, one, { lines: thick(wear(rnd, l, -9, 9, keep)), lines2: thick(wear(rnd, l2, -9, 9, keep)), rough })] };
+    }
+    const kind = draw(rnd, SITUATIONS[mode][level - 1]);
+    // What is known about the tool. Continuous machining lines are a warning, not an answer: they also come up when the marks differ.
+    const along = kind === 'sub' || (level === 3 && (kind === 'diff' || kind === 'class') && rnd() < 0.5);
+    return { ...head, kind, along, ...(mode === 'T' ? buildStrip(code, mode, level, kind) : buildCase(code, level, kind)) };
+  }
+
+  // ---------- scoring ----------
+  const CONCLUSIONS = ['identification', 'inconclusive', 'elimination', 'unsuitable'];
+  // right, careful (defensible, counts as correct) or wrong
+  const ANSWERS = {
+    same: { identification: 'right' }, few: { inconclusive: 'right' }, none: { unsuitable: 'right' }, class: { elimination: 'right' },
+    diff: { elimination: 'right', inconclusive: 'careful' }, sub: { inconclusive: 'right', elimination: 'careful' },
+  };
+  function scoreConclusion(ex, choice, move) {
+    let off = move - ex.move;
+    if (ex.mode === 'H') off = ((off % 360) + 540) % 360 - 180;
+    const aligned = Math.abs(off) <= ALIGNED[ex.mode];
+    let verdict = ANSWERS[ex.kind][choice] ?? 'wrong';
+    if (verdict === 'right' && choice === 'identification' && !aligned) verdict = 'loose'; // right, but the agreement was never on screen
+    return { verdict, off: Math.abs(off), aligned, correct: verdict === 'right' || verdict === 'careful', falseMatch: choice === 'identification' && !['same', 'few'].includes(ex.kind), missed: ex.kind === 'same' && choice === 'elimination' };
+  }
+  // clicks: places in the numbers of mark a
+  function scoreCount(ex, clicks, says) {
+    const left = [...clicks], found = [], missed = [];
+    for (const p of ex.key.pairs) {
+      const near = left.map((c, i) => [Math.abs(c - p.x), i]).filter(([d]) => d <= CLICK).sort((a, b) => a[0] - b[0])[0];
+      if (near) { left.splice(near[1], 1); found.push(p); } else missed.push(p);
+    }
+    const total = ex.key.pairs.length, lines = found.length >= 0.8 * total && left.length <= 0.2 * total;
+    return { found, missed, extra: left, total, lines, says, criterion: says === ex.key.met, correct: lines && says === ex.key.met };
+  }
+  return { parse, newCode, build, scoreConclusion, scoreCount, CONCLUSIONS, ANSWERS, SITUATIONS, CLICK, ALIGNED };
+})();
+if (typeof module !== 'undefined') module.exports = Exercise;
+globalThis.Exercise = Exercise;
+</script>
+<script>
+'use strict';
+// Both languages need the same keys; test.js checks that.
+{
+const nij = 'https://nij.ojp.gov/nij-hosted-online-training-courses/firearms-examiner-training/';
+const urls = { range: nij + 'module-13/afte-range-conclusions', cms: nij + 'module-13/pattern-identification', traits: nij + 'module-09/physical-characteristics', marks: nij + 'module-09/possible-toolmarks',
+  nap: 'https://www.nap.edu/read/12162/chapter/4', isu: 'https://dr.lib.iastate.edu/entities/publication/06439249-f94e-457c-92ec-5054dd95a56a', nfi: 'https://www.forensischinstituut.nl/sites/default/files/bijlage/2025-12/Vakbijlage-Vergelijkend-Spraakonderzoek-v1-okt2016.pdf' };
+globalThis.TEXT = {
+  nl: {
+    app: 'Sporen Vergelijken', modeL: 'Lijnen tellen', modeT: 'Krassporen', modeK: 'Hulskenmerken', modeH: 'Hulzen',
+    level: 'Niveau', level_1: 'Duidelijk', level_2: 'Gemiddeld', level_3: 'Moeilijk', code: 'Code', openCode: 'Openen', next: 'Volgende oefening', busy: 'Sporen maken', badCode: 'Een code ziet eruit als T2-4821.',
+    markA: 'Spoor', markB: 'Proefspoor', caseA: 'Gevonden huls', caseB: 'Proefhuls', shift: 'Proefspoor schuiven', turn: 'Huls draaien', lamp: 'Richting van het licht', zoomIn: 'Inzoomen', zoomOut: 'Uitzoomen', whole: 'Heel',
+    picture_L: 'Twee krassporen naast elkaar. Omhoog en omlaag beweegt de aanwijzer, Enter zet een lijn.', picture_T: 'Twee krassporen naast elkaar. Omhoog en omlaag verschuift het proefspoor.', picture_K: 'Bodem van een huls. Met de pijltjes draai je de huls.', picture_H: 'Twee hulzen naast elkaar. Omhoog en omlaag draait de proefhuls.',
+    right: 'Goed.', itWas: 'Het is: {x}.', yes: 'Ja', no: 'Nee',
+    askLines: 'Welke lijnen lopen door?', linesHow: 'De sporen liggen al goed naast elkaar. Klik bij de scheidslijn op elke lijn die links en rechts op dezelfde hoogte ligt, met dezelfde vorm. Klik nog een keer om een lijn weg te halen.', linesCount: 'Aangeklikt: {n}',
+    askCriterion: 'Voldoet dit aan het CMS-criterium?', criterionIs: 'Minstens zes overeenkomende lijnen op rij, of minstens twee groepen van drie. Een lijn die maar aan één kant zichtbaar is, breekt de rij af. Met je antwoord lever je de oefening in.',
+    linesFound: '{n} van de {total} lijnen gevonden', l_found: 'Goed aangeklikt', l_missed: 'Gemist', l_extra: 'Loopt niet door', linesPass: 'Goed is minstens 80% gevonden en niet meer dan 20% onterechte lijnen.',
+    metYes: 'Dit voldoet aan het CMS-criterium.', metNo: 'Dit voldoet niet aan het CMS-criterium.', runs: 'Groepen van drie of meer op rij: {list}.', runsNone: 'Er is geen groep van drie of meer op rij.',
+    countSame: 'Beide sporen komen van hetzelfde gereedschap.', countDifferent: 'De sporen komen van verschillend gereedschap.', chanceTip: 'Dit is de stand waarin ze toevallig het best passen. Losse overeenkomsten komen dus ook voor bij verschillend gereedschap.', showAnswer: 'Lijnen tonen', hideAnswer: 'Lijnen verbergen',
+    askPin: 'Welke vorm heeft de slagpinindruk?', pin_round: 'Rond', pin_oval: 'Ovaal', pin_rect: 'Rechthoekig',
+    why_pin_round: 'De indruk in het slaghoedje is overal even ver van het midden.', why_pin_oval: 'De indruk is langer dan breed en heeft een gebogen rand.', why_pin_rect: 'De indruk heeft rechte zijden. Glock-pistolen staan bekend om een rechthoekige slagpin.',
+    askBreech: 'Welk patroon heeft de stootbodemafdruk?', breech_parallel: 'Rechte lijnen', breech_arched: 'Bogen', breech_cross: 'Gekruiste lijnen', breech_circular: 'Cirkels',
+    why_breech_parallel: 'Alle lijnen lopen dezelfde kant op. Dat past bij een recht gevijlde stootbodem.', why_breech_arched: 'De lijnen buigen allemaal dezelfde kant op. Dat past bij een ronddraaiende frees.', why_breech_cross: 'Twee richtingen lijnen kruisen elkaar.', why_breech_circular: 'De lijnen lopen als ringen rond één punt, hier net naast het midden.',
+    askEjector: 'Hoe laat staat het uitwerperspoor?', hour: '{n} uur', why_ejector: 'Draai de huls tot de krassen van de patroontrekker, op de rand, op 3 uur staan. Het uitwerperspoor is de scherpe indruk in het messing.',
+    askCompare_T: 'Schuif tot de lijnen doorlopen', askCompare_H: 'Draai tot de lijnen doorlopen',
+    compareHow_T: 'Sleep het rechterspoor omhoog of omlaag, of gebruik het wiel. Kijk eerst naar de breedte en de scherpe randen, daarna naar de losse lijnen.', compareHow_H: 'Draai de rechterhuls. Kijk eerst naar slagpin, stootbodem en de plek van de uitwerper, daarna naar de losse lijnen in het slaghoedje.',
+    known_T: 'Het proefspoor is gemaakt met de schroevendraaier van de verdachte.', edge_T_cross: 'De rand van het blad heeft geen doorlopende bewerkingslijnen.', edge_T_along: 'Over de hele rand van het blad lopen bewerkingslijnen door, in de richting van het spoor. Schroevendraaiers uit dezelfde serie kunnen die lijnen delen.',
+    known_H: 'De proefhuls is verschoten met het pistool van de verdachte.', edge_H_cross: 'De stootbodem heeft geen sporen die op subklassekenmerken wijzen.', edge_H_along: 'Over de hele stootbodem lopen grove bewerkingslijnen door. Pistolen uit dezelfde serie kunnen die lijnen delen.',
+    askConclusion: 'Wat is je conclusie?', c_identification: 'Identificatie', c_inconclusive: 'Geen uitsluitsel', c_elimination: 'Uitsluiting', c_unsuitable: 'Ongeschikt om te vergelijken',
+    means_identification: 'De klassekenmerken en genoeg individuele kenmerken komen overeen, meer dan bij verschillend gereedschap te verwachten is.', means_inconclusive: 'De klassekenmerken komen overeen, maar de individuele kenmerken zijn niet genoeg voor een identificatie of een uitsluiting.', means_elimination: 'Er is een duidelijk verschil in klassekenmerken of individuele kenmerken.', means_unsuitable: 'Er zijn geen bruikbare sporen om te vergelijken.',
+    truthSame_T: 'Het spoor komt van deze schroevendraaier', truthDifferent_T: 'Het spoor komt van een andere schroevendraaier', truthSame_H: 'De huls komt uit dit pistool', truthDifferent_H: 'De huls komt uit een ander pistool',
+    youSaid: 'Jouw conclusie: {c}.', v_right: 'Dat past bij wat er te zien is.', v_careful: 'Dat is te verdedigen en telt als goed. Het sterkste antwoord is: {best}.', v_loose: 'De uitkomst klopt, maar de sporen lagen niet op elkaar toen je antwoordde. Een identificatie heeft zichtbare overeenkomst nodig, dus dit telt niet als goed.', v_wrong: 'Dat past niet bij wat er te zien is. Het juiste antwoord is: {best}.',
+    why_same: 'De klassekenmerken komen overeen en veel losse lijnen lopen door over de scheidslijn.', why_few: 'De bron is dezelfde, maar er is te weinig over om dat te kunnen zeggen.', why_none: 'Er staan geen lijnen in het spoor die van het blad komen. Je ziet alleen de ruwheid van het metaal.',
+    why_diff: 'De klassekenmerken zijn gelijk, maar de losse lijnen niet. Wat past, past toevallig. Wie op losse lijnen uitsluit, moet weten dat het gereedschap intussen niet is veranderd; daarom telt geen uitsluitsel ook als goed.',
+    why_sub: 'De grove lijnen lopen door, de fijne niet. De grove lijnen zijn subklassekenmerken: ze komen van de bewerking en staan ook op ander gereedschap uit dezelfde serie. Het CMS-criterium geldt pas als subklassekenmerken zijn uitgesloten.',
+    why_class_T: 'De breedte verschilt: het blad van het spoor is {n} mm breed, dat van het proefspoor {m} mm. Beide sporen hebben twee scherpe randen, dus de breedte is te meten.', why_class_H: 'De klassekenmerken verschillen: {x}.', differs_pin: 'de slagpinindruk heeft een andere vorm', differs_breech: 'de stootbodemafdruk heeft een ander patroon', differs_ejector: 'de uitwerper zit op een andere plek',
+    shared_T: '{n} van de {total} lijnen komen overeen.', shared_H: '{n} van de {total} lijnen in de stootbodemafdruk komen overeen.', aligned: 'Je had de sporen goed op elkaar gelegd.', off_T: 'Je stand was {x} mm naast de juiste. Het beeld staat nu goed.', off_H: 'Je stand was {x}° naast de juiste. Het beeld staat nu goed.', seeBest_T: 'Het beeld toont de stand waarin de sporen toevallig het best passen.', seeBest_H: 'De uitwerper en patroontrekker staan nu bij beide hulzen gelijk.', l_both: 'Lijn in beide sporen', l_one: 'Lijn in één spoor',
+    controlsTitle: 'Bediening', controls: ['Sleep aan de rechterkant om te schuiven of te draaien, en aan de linkerkant om het beeld te verplaatsen. Bij het tellen sleep je overal het beeld.', 'Sleep de scheidslijn opzij om meer van één spoor te zien. Het muiswiel of twee vingers zoomen.', 'Draai aan het licht: lijnen vallen weg als het licht in dezelfde richting loopt.', 'Met het toetsenbord: ga met Tab naar het beeld. Omhoog en omlaag schuift, draait of beweegt de aanwijzer (Shift gaat sneller), links en rechts verplaatst de scheidslijn, + en − zoomen en Enter zet een lijn.', 'Dezelfde code geeft dezelfde oefening, ook op een andere computer. Zo kun je een oefening delen.'],
+    conclusionsTitle: 'De vier conclusies',
+    resultsTitle: 'Jouw resultaten', noResults: 'Nog geen oefeningen gemaakt.', ofTotal: '{n} van {total} goed', r_lines: 'Lijnen vinden', r_criterion: 'CMS-criterium', r_conclusion_T: 'Conclusie bij krassporen', r_pin: 'Slagpinindruk', r_breech: 'Stootbodemafdruk', r_ejector: 'Plek van de uitwerper', r_conclusion_H: 'Conclusie bij hulzen', r_falseMatch: 'Onterechte identificatie', r_falseExclusion: 'Onterechte uitsluiting', clear: 'Resultaten wissen',
+    limits: ['Alle sporen, hulzen en verdachten zijn door dit programma verzonnen.', 'Dit is oefenmateriaal, geen opleiding tot deskundige. Gebruik het niet voor zaken.', 'Het beeld is eenvoudiger dan echt: lijnen zijn recht en regelmatig, en er zijn geen indruksporen van gereedschap, kamersporen of sporen van de rand van het slagpingat.',
+      'De vier conclusies komen uit de Amerikaanse AFTE-schaal. Het NFI schrijft conclusies als waarschijnlijkheid, bijvoorbeeld: de bevindingen zijn veel waarschijnlijker als hypothese 1 juist is dan als hypothese 2 juist is.', 'Het CMS-criterium geldt voor krassporen met diepte en wordt niet door alle onderzoekers gebruikt. Bij hulzen geeft dit programma daarom alleen het aantal gelijke lijnen.',
+      'Lijnen tellen als gelijk binnen 0,012 mm, als ze allebei een richel of allebei een groef zijn en ongeveer even hoog. Die grens is een keuze van dit programma, net als de verdeling van de soorten zaken.'],
+    sourcesTitle: 'Bronnen', sources: [['NIJ: de vier AFTE-conclusies', urls.range], ['NIJ: CMS-criterium van Biasotti en Murdock', urls.cms], ['NIJ: klasse-, subklasse- en individuele kenmerken', urls.traits], ['NIJ: sporen op hulzen', urls.marks], ['National Academies: vormen van slagpin, stootbodem en uitwerper', urls.nap], ['Franklin en Morris (2024): subklassekenmerken op stootbodems', urls.isu], ['NFI: waarschijnlijkheidstermen, in de vakbijlage Vergelijkend spraakonderzoek', urls.nfi]],
+    networkSealed: 'Alles gebeurt op je eigen apparaat.',
+  },
+  en: {
+    app: 'Toolmark Practice', modeL: 'Count lines', modeT: 'Toolmarks', modeK: 'Case features', modeH: 'Cartridge cases',
+    level: 'Level', level_1: 'Clear', level_2: 'Medium', level_3: 'Hard', code: 'Code', openCode: 'Open', next: 'Next exercise', busy: 'Making the marks', badCode: 'A code looks like T2-4821.',
+    markA: 'Questioned mark', markB: 'Test mark', caseA: 'Found case', caseB: 'Test-fired case', shift: 'Shift the test mark', turn: 'Turn the case', lamp: 'Direction of the light', zoomIn: 'Zoom in', zoomOut: 'Zoom out', whole: 'Fit',
+    picture_L: 'Two striated marks side by side. Up and down move the pointer, Enter places a line.', picture_T: 'Two striated marks side by side. Up and down shift the test mark.', picture_K: 'Head of a cartridge case. The arrow keys turn the case.', picture_H: 'Two cartridge cases side by side. Up and down turn the test-fired case.',
+    right: 'Correct.', itWas: 'It is: {x}.', yes: 'Yes', no: 'No',
+    askLines: 'Which lines continue?', linesHow: 'The marks are already lined up. At the dividing line, click every line that sits at the same height on the left and right, with the same shape. Click again to remove a line.', linesCount: 'Clicked: {n}',
+    askCriterion: 'Does this meet the CMS criterion?', criterionIs: 'At least six matching lines in a row, or at least two groups of three. A line that shows on one side only ends the row. Your answer hands in the exercise.',
+    linesFound: '{n} of {total} lines found', l_found: 'Clicked correctly', l_missed: 'Missed', l_extra: 'Does not continue', linesPass: 'To pass, find at least 80% with no more than 20% wrong lines.',
+    metYes: 'This meets the CMS criterion.', metNo: 'This does not meet the CMS criterion.', runs: 'Groups of three or more in a row: {list}.', runsNone: 'There is no group of three or more in a row.',
+    countSame: 'Both marks come from the same tool.', countDifferent: 'The marks come from different tools.', chanceTip: 'This is the position where they happen to fit best. So separate matching lines also occur between different tools.', showAnswer: 'Show lines', hideAnswer: 'Hide lines',
+    askPin: 'What shape is the firing pin impression?', pin_round: 'Round', pin_oval: 'Elliptical', pin_rect: 'Rectangular',
+    why_pin_round: 'The impression in the primer is the same distance from the middle all round.', why_pin_oval: 'The impression is longer than it is wide and has a curved edge.', why_pin_rect: 'The impression has straight sides. Glock pistols are known for a rectangular firing pin.',
+    askBreech: 'What pattern do the breech face marks have?', breech_parallel: 'Straight lines', breech_arched: 'Arches', breech_cross: 'Cross-hatched', breech_circular: 'Circles',
+    why_breech_parallel: 'All lines run the same way. That fits a breech face that was filed straight.', why_breech_arched: 'The lines all curve the same way. That fits a rotating milling cutter.', why_breech_cross: 'Lines in two directions cross each other.', why_breech_circular: 'The lines run as rings around one point, here just off the middle.',
+    askEjector: 'At what hour is the ejector mark?', hour: '{n} o’clock', why_ejector: 'Turn the case until the extractor scratches, on the rim, are at 3 o’clock. The ejector mark is the sharp dent in the brass.',
+    askCompare_T: 'Shift until the lines continue', askCompare_H: 'Turn until the lines continue',
+    compareHow_T: 'Drag the right mark up or down, or use the wheel. Look at the width and the sharp edges first, then at the separate lines.', compareHow_H: 'Turn the right case. Look at the firing pin, breech face and ejector position first, then at the separate lines in the primer.',
+    known_T: 'The test mark was made with the suspect’s screwdriver.', edge_T_cross: 'The edge of the blade has no continuous machining lines.', edge_T_along: 'Machining lines run over the whole edge of the blade, in the direction of the mark. Screwdrivers from the same batch can share those lines.',
+    known_H: 'The test case was fired in the suspect’s pistol.', edge_H_cross: 'The breech face shows nothing that points to subclass characteristics.', edge_H_along: 'Coarse machining lines run over the whole breech face. Pistols from the same batch can share those lines.',
+    askConclusion: 'What is your conclusion?', c_identification: 'Identification', c_inconclusive: 'Inconclusive', c_elimination: 'Elimination', c_unsuitable: 'Unsuitable for comparison',
+    means_identification: 'The class characteristics and enough individual characteristics agree, more than can be expected between different tools.', means_inconclusive: 'The class characteristics agree, but the individual characteristics are not enough for an identification or an elimination.', means_elimination: 'There is a clear difference in class or individual characteristics.', means_unsuitable: 'There are no usable marks to compare.',
+    truthSame_T: 'The mark comes from this screwdriver', truthDifferent_T: 'The mark comes from another screwdriver', truthSame_H: 'The case comes from this pistol', truthDifferent_H: 'The case comes from another pistol',
+    youSaid: 'Your conclusion: {c}.', v_right: 'That fits what can be seen.', v_careful: 'That can be defended and counts as correct. The strongest answer is: {best}.', v_loose: 'The outcome is right, but the marks were not lined up when you answered. An identification needs visible agreement, so this does not count as correct.', v_wrong: 'That does not fit what can be seen. The right answer is: {best}.',
+    why_same: 'The class characteristics agree and many separate lines continue across the dividing line.', why_few: 'The source is the same, but too little is left to be able to say so.', why_none: 'There are no lines in the mark that come from the blade. All you see is the roughness of the metal.',
+    why_diff: 'The class characteristics are the same, but the separate lines are not. What fits, fits by chance. To eliminate on separate lines you must know that the tool has not changed since; that is why inconclusive also counts as correct.',
+    why_sub: 'The coarse lines continue, the fine ones do not. The coarse lines are subclass characteristics: they come from the machining and are also on other tools from the same batch. The CMS criterion only applies once subclass characteristics are ruled out.',
+    why_class_T: 'The width differs: the blade behind the questioned mark is {n} mm wide, that of the test mark {m} mm. Both marks have two sharp edges, so the width can be measured.', why_class_H: 'The class characteristics differ: {x}.', differs_pin: 'the firing pin impression has another shape', differs_breech: 'the breech face marks have another pattern', differs_ejector: 'the ejector is in another place',
+    shared_T: '{n} of the {total} lines agree.', shared_H: '{n} of the {total} lines in the breech face marks agree.', aligned: 'You had lined up the marks well.', off_T: 'You were {x} mm away from the right position. The picture now shows it.', off_H: 'You were {x}° away from the right position. The picture now shows it.', seeBest_T: 'The picture shows the position where the marks happen to fit best.', seeBest_H: 'The ejector and extractor now point the same way in both cases.', l_both: 'Line in both marks', l_one: 'Line in one mark',
+    controlsTitle: 'Controls', controls: ['Drag on the right to shift or turn, and on the left to move the picture. When counting, dragging anywhere moves the picture.', 'Drag the dividing line sideways to see more of one mark. The mouse wheel or two fingers zoom.', 'Turn the light: lines disappear when the light runs in the same direction.', 'With the keyboard: use Tab to reach the picture. Up and down shift, turn or move the pointer (Shift goes faster), left and right move the dividing line, + and − zoom, and Enter places a line.', 'The same code gives the same exercise, also on another computer. That lets you share an exercise.'],
+    conclusionsTitle: 'The four conclusions',
+    resultsTitle: 'Your results', noResults: 'No exercises done yet.', ofTotal: '{n} of {total} correct', r_lines: 'Finding lines', r_criterion: 'CMS criterion', r_conclusion_T: 'Conclusion for toolmarks', r_pin: 'Firing pin impression', r_breech: 'Breech face marks', r_ejector: 'Place of the ejector', r_conclusion_H: 'Conclusion for cartridge cases', r_falseMatch: 'False identification', r_falseExclusion: 'False elimination', clear: 'Clear results',
+    limits: ['All marks, cartridge cases and suspects are invented by this program.', 'This is practice material, not training as an examiner. Do not use it for casework.', 'The picture is simpler than reality: lines are straight and regular, and there are no impressed toolmarks, chamber marks or marks from the edge of the firing pin hole.',
+      'The four conclusions come from the American AFTE range. The Netherlands Forensic Institute (NFI) writes conclusions as a likelihood, for example: the findings are much more likely if hypothesis 1 is true than if hypothesis 2 is true.', 'The CMS criterion is meant for striated marks with depth, and not all examiners use it. For cartridge cases this program therefore only gives the number of matching lines.',
+      'Lines count as matching within 0.012 mm, when both are a ridge or both a groove and about equally high. That limit is a choice of this program, as is how often each type of case comes up.'],
+    sourcesTitle: 'Sources', sources: [['NIJ: the four AFTE conclusions', urls.range], ['NIJ: CMS criterion of Biasotti and Murdock', urls.cms], ['NIJ: class, subclass and individual characteristics', urls.traits], ['NIJ: marks on cartridge cases', urls.marks], ['National Academies: shapes of firing pin, breech face and ejector', urls.nap], ['Franklin and Morris (2024): subclass characteristics on breech faces', urls.isu], ['NFI: likelihood terms, in its annex on speech comparison (in Dutch)', urls.nfi]],
+    networkSealed: 'Everything happens on your own device.',
+  },
+};
+}
+</script>
+<script>
+'use strict';
+// The field of view of a comparison microscope: the left mark up to the dividing line, the right mark after it.
+// Everything is in mm; for cartridge cases the middle of the case is 0, 0.
+class Field {
+  constructor(canvas, { onPoint, onMove, onView, draw }) {
+    Object.assign(this, { canvas, onPoint, onMove, onView, draw, maps: [], pictures: [], hair: 0.5, move: 0, angle: Math.PI / 2, zoom: 100, x: 0, y: 0, cursor: null });
+    new ResizeObserver(() => this.fit()).observe(canvas);
+    const down = new Map();
+    let what = null, moved = 0;
+    canvas.addEventListener('pointerdown', (e) => {
+      canvas.setPointerCapture(e.pointerId);
+      down.set(e.pointerId, [e.offsetX, e.offsetY]);
+      moved = 0;
+      const h = this.hair * this.w;
+      what = this.two && Math.abs(e.offsetX - h) < (e.pointerType === 'touch' ? 22 : 9) && !(this.pointing && e.pointerType !== 'touch' && Math.abs(e.offsetX - h) > 4) ? 'hair' : this.free && (!this.two || e.offsetX > h) ? 'stage' : 'view';
+    });
+    canvas.addEventListener('pointermove', (e) => {
+      const was = down.get(e.pointerId);
+      if (!was) { canvas.style.cursor = this.two && Math.abs(e.offsetX - this.hair * this.w) < 9 ? 'col-resize' : this.pointing ? 'crosshair' : this.free && (!this.two || e.offsetX > this.hair * this.w) ? (this.round ? 'grab' : 'ns-resize') : 'move'; return; }
+      const at = [e.offsetX, e.offsetY], dx = at[0] - was[0], dy = at[1] - was[1];
+      moved += Math.hypot(dx, dy);
+      if (down.size === 2) {
+        const [p, q] = [...down.values()], other = p === was ? q : p, old = Math.hypot(was[0] - other[0], was[1] - other[1]), now = Math.hypot(at[0] - other[0], at[1] - other[1]);
+        if (old > 5) this.zoomBy(now / old);
+      } else if (moved > 4 || what !== 'view') {
+        if (what === 'hair') this.hair = Math.max(0.04, Math.min(0.96, at[0] / this.w));
+        else if (what === 'view') { this.x -= dx / this.zoom; this.y -= dy / this.zoom; }
+        else if (this.round) {
+          const [cx, cy] = this.toScreen(0, 0), turn = Math.atan2(at[1] - cy, at[0] - cx) - Math.atan2(was[1] - cy, was[0] - cx);
+          this.onMove(this.move + (Math.atan2(Math.sin(turn), Math.cos(turn)) * 180) / Math.PI);
+        } else this.onMove(this.move + dy / this.zoom);
+      }
+      down.set(e.pointerId, at);
+      this.bound();
+      this.paint();
+    });
+    const up = (e) => {
+      if (e.type === 'pointerup' && moved < 5 && down.size === 1 && this.pointing) this.onPoint(this.toMm(e.offsetX, e.offsetY)[1]);
+      down.delete(e.pointerId);
+    };
+    canvas.addEventListener('pointerup', up);
+    canvas.addEventListener('pointercancel', up);
+    canvas.addEventListener('wheel', (e) => { e.preventDefault(); this.zoomBy(Math.exp(-e.deltaY * 0.0015), e.offsetX, e.offsetY); }, { passive: false });
+    canvas.addEventListener('keydown', (e) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const big = e.shiftKey ? 10 : 1, way = { ArrowUp: -1, ArrowDown: 1 }[e.key], side = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+      if (way && this.pointing) { this.cursor = Math.max(0, Math.min(Marks.STRIP.mm, (this.cursor ?? this.y) + way * 0.01 * big)); this.y = this.cursor; }
+      else if (way && this.free) this.onMove(this.move + way * big * (this.round ? 0.5 : 0.005));
+      else if (side && this.round && !this.two) this.onMove(this.move + side * big * 0.5);
+      else if (side && this.two) this.hair = Math.max(0.04, Math.min(0.96, this.hair + side * 0.01 * big));
+      else if (e.key === 'Enter' && this.pointing && this.cursor !== null) this.onPoint(this.cursor);
+      else if (e.key === '+' || e.key === '=') this.zoomBy(1.25);
+      else if (e.key === '-') this.zoomBy(0.8);
+      else return;
+      e.preventDefault();
+      this.bound();
+      this.paint();
+    });
+  }
+  // maps: one or two height maps. round: a cartridge case, so that the right side turns instead of shifting.
+  show(maps, { round, move, free, pointing, look }) {
+    Object.assign(this, { maps, round, move, free, pointing, two: maps.length === 2, hair: 0.5, cursor: null, look, lit: [] });
+    this.pictures = maps.map((m) => { const c = document.createElement('canvas'); c.width = m.W; c.height = m.H; const pen = c.getContext('2d'); return { c, pen, data: pen.createImageData(m.W, m.H) }; });
+    this.colour = round ? Marks.caseColour : Marks.steel;
+    this.whole();
+  }
+  size() { return this.round ? [10.3, 10.3] : [this.maps[0].W / this.maps[0].px, this.maps[0].H / this.maps[0].px]; }
+  whole() {
+    if (!this.maps.length) return;
+    const [mw, mh] = this.size();
+    this.least = this.round ? Math.min(this.w / mw, this.h / mh) : Math.max(this.w / mw, Math.min(this.h / mh, this.w / 2.2));
+    this.zoom = this.look ? Math.min(this.w, this.h) / this.look : this.least;
+    [this.x, this.y] = this.round ? [0, 0] : [mw / 2, mh / 2];
+    this.bound();
+    this.paint();
+  }
+  fit() {
+    const r = this.canvas.getBoundingClientRect(), d = devicePixelRatio || 1, first = !this.w;
+    if (!r.width) return;
+    [this.w, this.h] = [r.width, r.height];
+    this.canvas.width = Math.round(r.width * d); this.canvas.height = Math.round(r.height * d);
+    if (first || this.maps.length) this.whole();
+  }
+  bound() {
+    if (!this.maps.length) return;
+    const [mw, mh] = this.size();
+    this.zoom = Math.max(this.least * (this.round ? 0.95 : 1), Math.min(900, this.zoom));
+    if (this.round) { this.x = Math.max(-5, Math.min(5, this.x)); this.y = Math.max(-5, Math.min(5, this.y)); return; }
+    const hw = this.w / 2 / this.zoom, hh = this.h / 2 / this.zoom;
+    this.x = mw < 2 * hw ? mw / 2 : Math.max(hw, Math.min(mw - hw, this.x));
+    this.y = mh < 2 * hh ? mh / 2 : Math.max(hh, Math.min(mh - hh, this.y));
+  }
+  zoomBy(f, sx = this.w / 2, sy = this.h / 2) {
+    const [x, y] = this.toMm(sx, sy);
+    this.zoom *= f;
+    this.bound();
+    this.x = x - (sx - this.w / 2) / this.zoom; this.y = y - (sy - this.h / 2) / this.zoom;
+    this.bound();
+    this.paint();
+  }
+  toScreen(x, y) { return [(x - this.x) * this.zoom + this.w / 2, (y - this.y) * this.zoom + this.h / 2]; }
+  toMm(sx, sy) { return [(sx - this.w / 2) / this.zoom + this.x, (sy - this.h / 2) / this.zoom + this.y]; }
+  paint() { this.waiting ??= requestAnimationFrame(() => { this.waiting = null; this.paintNow(); }); }
+  paintNow() {
+    if (!this.maps.length || !this.w) return;
+    const pen = this.canvas.getContext('2d'), d = devicePixelRatio || 1, h = this.two ? this.hair * this.w : this.w;
+    pen.setTransform(d, 0, 0, d, 0, 0);
+    pen.fillStyle = '#20282a';
+    pen.fillRect(0, 0, this.w, this.h);
+    this.maps.forEach((map, i) => {
+      const moves = this.two ? i === 1 : true, turn = this.round && moves ? (this.move * Math.PI) / 180 : 0;
+      // The lamp stays where it is while the case turns under it.
+      const angle = this.angle + turn, pic = this.pictures[i];
+      if (this.lit[i] === undefined || Math.abs(this.lit[i] - angle) > 0.004) { Marks.light(map, angle, pic.data.data, this.colour); pic.pen.putImageData(pic.data, 0, 0); this.lit[i] = angle; }
+      pen.save();
+      pen.beginPath();
+      if (i === 0) pen.rect(0, 0, h, this.h); else pen.rect(h, 0, this.w - h, this.h);
+      pen.clip();
+      const k = this.zoom / map.px, [ox, oy] = this.toScreen(0, 0);
+      pen.translate(ox, oy + (!this.round && moves && this.two ? this.move * this.zoom : 0));
+      if (turn) pen.rotate(turn);
+      pen.scale(k, k);
+      if (this.round) pen.translate(-map.W / 2, -map.H / 2);
+      pen.imageSmoothingQuality = 'high';
+      pen.drawImage(pic.c, 0, 0);
+      pen.restore();
+    });
+    if (this.two) { // the dividing line
+      pen.fillStyle = '#101616'; pen.fillRect(h - 0.75, 0, 1.5, this.h);
+      pen.fillStyle = '#f0c04a';
+      for (const y of [0, this.h]) { pen.beginPath(); pen.moveTo(h - 8, y); pen.lineTo(h + 8, y); pen.lineTo(h, y ? y - 12 : 12); pen.fill(); }
+    }
+    this.draw(pen, h);
+    if (this.cursor !== null && document.activeElement === this.canvas) { const y = this.toScreen(0, this.cursor)[1]; pen.strokeStyle = '#fff'; pen.lineWidth = 1; pen.setLineDash([6, 4]); pen.beginPath(); pen.moveTo(h - 90, y); pen.lineTo(h + 90, y); pen.stroke(); pen.setLineDash([]); }
+    this.onView();
+  }
+}
+
+// A knurled wheel: drag it, or use the arrow keys. fine: change per pixel. It has no ends unless min and max are given.
+class Wheel {
+  constructor(box, { fine = 1, step = 1, min = -Infinity, max = Infinity, onTurn }) {
+    Object.assign(this, { box, value: 0, fine, step });
+    box.tabIndex = 0;
+    box.role = 'slider';
+    let last = null;
+    const turn = (v) => { if (box.ariaDisabled !== 'true') onTurn(Math.max(min, Math.min(max, this.value + v))); };
+    box.addEventListener('pointerdown', (e) => { box.setPointerCapture(e.pointerId); last = e.clientX; });
+    box.addEventListener('pointermove', (e) => { if (last === null) return; turn((e.clientX - last) * this.fine); last = e.clientX; });
+    for (const t of ['pointerup', 'pointercancel']) box.addEventListener(t, () => { last = null; });
+    box.addEventListener('keydown', (e) => {
+      const way = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1, PageUp: 10, PageDown: -10 }[e.key];
+      if (!way) return;
+      e.preventDefault();
+      turn(way * this.step * (e.shiftKey ? 10 : 1));
+    });
+  }
+  set(value, text) {
+    this.value = value;
+    this.box.style.setProperty('--turned', `${(value / this.fine) % 8}px`);
+    this.box.ariaValueNow = value.toFixed(3);
+    this.box.ariaValueText = text;
+  }
+}
+</script>
+<script>
+'use strict';
+// The screen. kit.js supplies $, el, t, num, recall, remember and start.
+const INK = { mine: '#3d8bff', good: '#25d07a', odd: '#ff9a3d', bad: '#ff4d5e' };
+const DEFAULT_LAMP = { L: 90, T: 90, K: 60, H: 60 };
+let mode = recall('mode', 'L'), level = recall('level', 1), ex = null, answer = null, message = null, lamp = 90, hidden = false;
+
+// ---------- the microscope ----------
+const field = new Field($('view'), {
+  onPoint: (y) => {
+    if (!answer || answer.score) return;
+    const x = y - ex.offA, i = answer.clicks.findIndex((c) => Math.abs(c - x) < 0.02);
+    if (i >= 0) answer.clicks.splice(i, 1); else if (x > -0.05 && x < ex.to + 0.05) answer.clicks.push(x);
+    render();
+  },
+  onMove: (v) => moveTo(v),
+  onView: () => {
+    const wide = [5, 2, 1, 0.5, 0.2, 0.1].find((mm) => mm * field.zoom <= 160) ?? 0.1;
+    $('scale').style.width = `${wide * field.zoom + 19}px`;
+    $('scaleText').textContent = `${num(wide)} mm`;
+  },
+  draw: drawAnswer,
+});
+const turns = () => mode === 'K' || mode === 'H';
+const moves = () => mode !== 'L';
+const degrees = (v) => ((v % 360) + 360) % 360;
+function moveTo(v) {
+  field.move = turns() ? degrees(v) : Math.max(-Marks.STRIP.mm, Math.min(Marks.STRIP.mm, v));
+  showStage();
+  field.paint();
+}
+function showStage() {
+  const a = turns() ? `${num(Math.round(degrees(field.move) * 10) % 3600 / 10, 1)}°` : `${num(field.move, 3)} mm`;
+  Object.assign(moveWheel, turns() ? { fine: 0.25, step: 0.5 } : { fine: 0.004, step: 0.005 });
+  moveWheel.set(field.move, a);
+  $('moveText').textContent = moves() ? a : '';
+  $('moveWheel').ariaDisabled = !moves();
+  lampWheel.set(lamp, `${num(lamp, 0)}°`);
+  $('lampText').textContent = `${num(lamp, 0)}°`;
+}
+const moveWheel = new Wheel($('moveWheel'), { onTurn: (v) => ex && moveTo(v) });
+const lampWheel = new Wheel($('lampWheel'), { fine: 1, step: 5, min: 0, max: 180, onTurn: (v) => { lamp = v; field.angle = (lamp * Math.PI) / 180; showStage(); field.paint(); } });
+
+// ---------- exercises ----------
+let job = 0;
+async function open(code) {
+  const mine = ++job;
+  ({ mode, level } = Exercise.parse(code));
+  remember('mode', mode); remember('level', level);
+  ex = answer = message = null; hidden = false;
+  render();
+  await new Promise((done) => setTimeout(done, 30)); // lets the screen show that it is working
+  if (mine !== job) return;
+  const made = Exercise.build(code), maps = made.make();
+  ex = made;
+  answer = { L: () => ({ clicks: [], score: null }), K: () => ({}), T: () => ({ score: null }), H: () => ({ score: null }) }[mode]();
+  lamp = DEFAULT_LAMP[mode];
+  field.angle = (lamp * Math.PI) / 180;
+  field.show(maps, { round: turns(), move: turns() ? degrees(ex.start) : ex.start, free: moves(), pointing: mode === 'L', look: mode === 'H' ? 5.2 : 0 });
+  render();
+}
+const fresh = () => open(Exercise.newCode(mode, level));
+
+// ---------- results on this device ----------
+function record(what, right) {
+  const all = recall('results', {}), r = (all[what] ??= [0, 0]);
+  r[0]++; if (right) r[1]++;
+  remember('results', all);
+}
+
+// ---------- the answer on the picture ----------
+function bar(pen, x, y, side, colour, { length = 34, dash = [], wide = 4 } = {}) { // a line that ends at the dividing line
+  pen.setLineDash(dash);
+  for (const [w, c] of [[wide + 2.5, '#000a'], [wide, colour]]) { pen.lineWidth = w; pen.strokeStyle = c; pen.beginPath(); pen.moveTo(x + side * 4, y); pen.lineTo(x + side * length, y); pen.stroke(); }
+  pen.setLineDash([]);
+}
+function drawAnswer(pen, hair) {
+  if (!ex || !answer || hidden) return;
+  const y = (x) => field.toScreen(0, ex.offA + x)[1], both = (at, colour, more) => { bar(pen, hair, at, -1, colour, more); bar(pen, hair, at, 1, colour, more); };
+  if (mode === 'L' && !answer.score) return answer.clicks.forEach((c) => both(y(c), INK.mine));
+  if (mode === 'L') {
+    for (const p of answer.score.found) both(y(p.x), INK.good);
+    for (const p of answer.score.missed) both(y(p.x), INK.odd, { dash: [7, 4] });
+    for (const c of answer.score.extra) both(y(c), INK.bad, { length: 20 });
+    return runLabels(pen, hair, ex.key, y);
+  }
+  if (mode === 'T' && answer.score) {
+    for (const l of ex.key.all) if (l.a && l.b) both(y(l.x), INK.good); else bar(pen, hair, y(l.x), l.a ? -1 : 1, INK.odd, { length: 20, dash: [3, 3], wide: 3 });
+    return runLabels(pen, hair, ex.key, y);
+  }
+  if (mode === 'H' && answer.score && ex.kind !== 'class') {
+    const x = field.toMm(hair, 0)[0], cross = Marks.crossing[ex.one.breech], seen = (v) => Math.hypot(x, v) < Marks.CASE.primer && Marks.inPin(ex.one.pin, x, v) > 0.06;
+    for (const l of ex.key.all) for (const v of cross(l.x, x)) if (seen(v)) {
+      const at = field.toScreen(0, v)[1];
+      if (l.a && l.b) both(at, INK.good, { length: 26 }); else bar(pen, hair, at, l.a ? -1 : 1, INK.odd, { length: 16, dash: [3, 3], wide: 3 });
+    }
+  }
+}
+function runLabels(pen, hair, key, y) { // the length of every row of three or more
+  pen.font = '600 15px system-ui, sans-serif';
+  pen.textBaseline = 'middle';
+  key.runs.forEach((n, i) => {
+    if (n < 3) return;
+    const part = key.pairs.filter((p) => p.run === i), [from, to] = [y(part[0].x), y(part[part.length - 1].x)], x = hair + 46;
+    pen.strokeStyle = '#000a'; pen.lineWidth = 5; pen.beginPath(); pen.moveTo(x, from); pen.lineTo(x, to); pen.stroke();
+    pen.strokeStyle = INK.good; pen.lineWidth = 2.5; pen.beginPath(); pen.moveTo(x, from); pen.lineTo(x, to); pen.stroke();
+    pen.fillStyle = '#0c1713e0'; pen.fillRect(x + 6, (from + to) / 2 - 13, 34, 26);
+    pen.fillStyle = '#fff'; pen.textAlign = 'center'; pen.fillText(n, x + 23, (from + to) / 2 + 1);
+  });
+}
+
+// ---------- the sheet ----------
+const part = (...kids) => el('div', { className: 'part' }, ...kids.filter(Boolean));
+const title = (key, vars) => el('h2', {}, t(key, vars));
+const say = (text, className = '') => el('p', { className }, text);
+const button = (key, onclick, props = {}) => el('button', { type: 'button', onclick, ...props }, t(key));
+function choices(keys, text, given, right, pick, extra = '') {
+  return el('div', { className: `answers ${extra}` }, ...keys.map((k) => el('button', { type: 'button', disabled: given !== undefined, className: given === undefined ? '' : k === right ? 'right' : k === given ? 'wrong' : '', onclick: () => pick(k) }, text(k))));
+}
+function legend(...rows) {
+  return el('ul', { className: 'legend' }, ...rows.filter(Boolean).map(([colour, text, n, thin]) => { const i = el('i', { className: thin ? 'thin' : '' }); i.style.color = colour; return el('li', {}, i, el('span', {}, text), el('b', {}, n === undefined ? '' : num(n))); }));
+}
+const toggle = () => button(hidden ? 'showAnswer' : 'hideAnswer', () => { hidden = !hidden; render(); });
+const runsText = (runs) => { const list = runs.filter((n) => n >= 3).sort((a, b) => b - a); return list.length ? t('runs', { list: list.join(', ') }) : t('runsNone'); };
+
+function formL() {
+  const a = answer, s = a.score;
+  if (!s) {
+    const done = (says) => { a.score = Exercise.scoreCount(ex, a.clicks, says); record('lines', a.score.lines); record('criterion', a.score.criterion); render(); };
+    return [part(title('askLines'), say(t('linesHow')), say(t('linesCount', { n: a.clicks.length }), 'dim')),
+      part(title('askCriterion'), say(t('criterionIs')), el('div', { className: 'answers pair' }, button('yes', () => done(true), { disabled: !a.clicks.length }), button('no', () => done(false), { disabled: !a.clicks.length })))];
+  }
+  return [part(title('linesFound', { n: s.found.length, total: s.total }), legend([INK.good, t('l_found'), s.found.length], [INK.odd, t('l_missed'), s.missed.length, true], [INK.bad, t('l_extra'), s.extra.length]), say(t('linesPass'), 'dim')),
+    part(say(t(ex.key.met ? 'metYes' : 'metNo'), s.criterion ? 'good' : 'bad'), say(runsText(ex.key.runs)), say(t(ex.same ? 'countSame' : 'countDifferent')), !ex.same && say(t('chanceTip')), toggle())];
+}
+function formK() {
+  const a = answer, one = ex.one, out = [], ask = (key, field_, keys, right, text, extra) => part(title(key), choices(keys, text, a[field_], right, (k) => { a[field_] = k; record(field_, k === right); if (field_ === 'ejector') moveTo(0); render(); }, extra),
+    a[field_] !== undefined && say(a[field_] === right ? t('right') : t('itWas', { x: text(right) }), a[field_] === right ? 'good' : 'bad'), a[field_] !== undefined && say(t(`why_${field_}${field_ === 'ejector' ? '' : `_${right}`}`)));
+  out.push(ask('askPin', 'pin', Marks.PINS, one.pin, (k) => t('pin_' + k)));
+  if (a.pin !== undefined) out.push(ask('askBreech', 'breech', Marks.BREECHES, one.breech, (k) => t('breech_' + k), 'pair'));
+  if (a.breech !== undefined) out.push(ask('askEjector', 'ejector', Marks.EJECTORS, one.ejector, (k) => t('hour', { n: k }), 'four'));
+  return out;
+}
+function formCompare() {
+  const a = answer, s = a.score, note = part(el('p', { className: 'note' }, `${t(`known_${mode}`)} ${t(`edge_${mode}_${ex.along ? 'along' : 'cross'}`)}`));
+  if (!s) {
+    return [part(title(`askCompare_${mode}`), say(t(`compareHow_${mode}`))), note, part(title('askConclusion'), choices(Exercise.CONCLUSIONS, (k) => t('c_' + k), undefined, null, (k) => {
+      a.choice = k;
+      a.score = Exercise.scoreConclusion(ex, k, field.move);
+      record(`conclusion_${mode}`, a.score.correct);
+      if (a.score.falseMatch) record('falseMatch', false);
+      if (a.score.missed) record('falseExclusion', false);
+      moveTo(ex.move); // show the position where the marks agree, or agree best
+      render();
+    }))];
+  }
+  const right = s.verdict === 'loose' ? 'loose' : s.verdict, key = ex.key, wide = () => ({ n: num(ex.width, 1), m: num(ex.other, 1) });
+  const why = ex.kind === 'class' ? (mode === 'T' ? t('why_class_T', wide()) : t('why_class_H', { x: t('differs_' + ex.differs) })) : t(`why_${ex.kind}`);
+  const counts = ex.kind === 'none' || (ex.kind === 'class' && mode === 'H') ? null : t(`shared_${mode}`, { n: key.pairs.length, total: key.all.length });
+  return [part(title(['same', 'few', 'none'].includes(ex.kind) ? 'truthSame_' + mode : 'truthDifferent_' + mode), say(t('youSaid', { c: t('c_' + a.choice) })), say(t('v_' + right, { best: t('c_' + Object.keys(Exercise.ANSWERS[ex.kind])[0]) }), { right: 'good', careful: 'good', loose: 'warn', wrong: 'bad' }[s.verdict]), say(why)),
+    part(counts && say(counts), counts && mode === 'T' && say(`${runsText(key.runs)} ${t(key.met ? 'metYes' : 'metNo')}`),
+      counts && ['same', 'few', 'sub'].includes(ex.kind) && say(s.aligned ? t('aligned') : t('off_' + mode, { x: num(s.off, mode === 'T' ? 2 : 0) }), s.aligned ? '' : 'warn'),
+      counts && !['same', 'few', 'sub'].includes(ex.kind) && say(t(`seeBest_${mode}`)),
+      counts && legend([INK.good, t('l_both')], [INK.odd, t('l_one'), undefined, true]), counts && toggle())];
+}
+
+function renderHelp() {
+  for (const k of ['controls', 'sources']) $(k).replaceChildren(...TEXT[lang][k].map((x) => el('li', {}, ...(Array.isArray(x) ? [el('a', { href: x[1], target: '_blank', rel: 'noreferrer' }, x[0])] : [x]))));
+  $('conclusions').replaceChildren(...Exercise.CONCLUSIONS.flatMap((k) => [el('dt', {}, t('c_' + k)), el('dd', {}, t('means_' + k))]));
+  const all = recall('results', {}), row = (k, text) => el('tr', {}, el('th', { scope: 'row' }, t('r_' + k)), el('td', {}, text));
+  const rows = ['lines', 'criterion', 'conclusion_T', 'pin', 'breech', 'ejector', 'conclusion_H'].filter((k) => all[k]).map((k) => row(k, t('ofTotal', { n: all[k][1], total: all[k][0] })));
+  $('results').replaceChildren(...(rows.length ? rows : [el('tr', {}, el('td', {}, t('noResults')))]), ...['falseMatch', 'falseExclusion'].filter((k) => all[k]).map((k) => row(k, num(all[k][0]))));
+  $('clear').hidden = !rows.length;
+  showProgress($('results'), ['lines', 'criterion', 'conclusion_T', 'pin', 'breech', 'ejector', 'conclusion_H'].filter((k) => all[k]).map((k) => [...bothNames('r_' + k), all[k][1], all[k][0]]));
+}
+function render() {
+  document.querySelectorAll('#modes button').forEach((b) => b.setAttribute('aria-current', b.dataset.mode === mode));
+  document.querySelectorAll('#levels input').forEach((i) => { i.checked = Number(i.value) === level; });
+  for (const [id, key] of [['zoomIn', 'zoomIn'], ['zoomOut', 'zoomOut']]) { $(id).title = t(key); $(id).ariaLabel = t(key); }
+  $('moveName').textContent = t(turns() ? 'turn' : 'shift');
+  $('moveWheel').ariaLabel = $('moveName').textContent; $('lampWheel').ariaLabel = t('lamp');
+  $('nameA').textContent = t(turns() ? 'caseA' : 'markA'); $('nameB').textContent = t(turns() ? 'caseB' : 'markB');
+  $('nameB').hidden = mode === 'K'; $('nameA').hidden = mode === 'K';
+  $('view').ariaLabel = t(`picture_${mode}`);
+  $('busy').hidden = !!ex;
+  $('status').textContent = message ? t(message) : '';
+  if (ex) { $('code').value = ex.code; showStage(); }
+  const held = document.activeElement?.closest('#task') && [...$('task').querySelectorAll('button')].indexOf(document.activeElement);
+  $('task').replaceChildren(...(ex && answer ? { L: formL, K: formK, T: formCompare, H: formCompare }[mode]() : []));
+  if (typeof held === 'number' && held >= 0) ([...$('task').querySelectorAll('button')].slice(held).find((b) => !b.disabled) ?? $('next')).focus({ preventScroll: true }); // the sheet is built again after every answer
+  renderHelp();
+  field.paint();
+}
+
+document.querySelectorAll('#modes button').forEach((b) => { b.onclick = () => { if (b.dataset.mode !== mode) open(Exercise.newCode(b.dataset.mode, level)); }; });
+document.querySelectorAll('#levels input').forEach((i) => { i.onchange = () => open(Exercise.newCode(mode, Number(i.value))); });
+$('codeForm').onsubmit = (e) => {
+  e.preventDefault();
+  const c = Exercise.parse($('code').value);
+  if (c) open(c.code); else { message = 'badCode'; $('status').textContent = t('badCode'); }
+};
+$('zoomIn').onclick = () => field.zoomBy(1.4);
+$('zoomOut').onclick = () => field.zoomBy(1 / 1.4);
+$('zoomAll').onclick = () => { field.look = 0; field.whole(); };
+$('next').onclick = fresh;
+start();
+$('clear').onclick = () => { remember('results', {}); render(); };
+fresh();
+</script>
+</body>
+</html>
