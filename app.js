@@ -170,6 +170,7 @@ function renderHelp() {
   const rows = ['lines', 'criterion', 'conclusion_T', 'pin', 'breech', 'ejector', 'conclusion_H'].filter((k) => all[k]).map((k) => row(k, t('ofTotal', { n: all[k][1], total: all[k][0] })));
   $('results').replaceChildren(...(rows.length ? rows : [el('tr', {}, el('td', {}, t('noResults')))]), ...['falseMatch', 'falseExclusion'].filter((k) => all[k]).map((k) => row(k, num(all[k][0]))));
   $('clear').hidden = !rows.length;
+  showProgress($('results'), ['lines', 'criterion', 'conclusion_T', 'pin', 'breech', 'ejector', 'conclusion_H'].filter((k) => all[k]).map((k) => [...bothNames('r_' + k), all[k][1], all[k][0]]));
 }
 function render() {
   document.querySelectorAll('#modes button').forEach((b) => b.setAttribute('aria-current', b.dataset.mode === mode));
