@@ -57,7 +57,7 @@ Alles gebeurt op je eigen apparaat; ook je resultaten blijven daar. Het programm
 - [NIJ: Physical Characteristics](https://nij.ojp.gov/nij-hosted-online-training-courses/firearms-examiner-training/module-09/physical-characteristics) en [Possible Toolmarks](https://nij.ojp.gov/nij-hosted-online-training-courses/firearms-examiner-training/module-09/possible-toolmarks), voor klasse-, subklasse- en individuele kenmerken en sporen op hulzen
 - [National Academies: Ballistic Imaging, hoofdstuk over vuurwapens en munitie](https://www.nap.edu/read/12162/chapter/4), voor de vormen van slagpin, stootbodem en uitwerper
 - [Franklin en Morris (2024)](https://dr.lib.iastate.edu/entities/publication/06439249-f94e-457c-92ec-5054dd95a56a), over subklassekenmerken op stootbodems
-- [NFI: vakbijlage Vergelijkend spraakonderzoek](https://www.forensischinstituut.nl/sites/default/files/bijlage/2025-12/Vakbijlage-Vergelijkend-Spraakonderzoek-v1-okt2016.pdf), voor de waarschijnlijkheidstermen
+- [NFI: vakbijlage Vergelijkend spraakonderzoek](https://www.forensischinstituut.nl/vakbijlage/vergelijkend-spraakonderzoek), voor de waarschijnlijkheidstermen
 
 ## Voor ontwikkelaars
 
